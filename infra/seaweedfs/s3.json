@@ -1,0 +1,11 @@
+{
+  "identities": [
+    {
+      "name": "entwicklung",
+      "credentials": [
+        { "accessKey": "entwicklung", "secretKey": "entwicklung-geheim" }
+      ],
+      "actions": ["Admin", "Read", "Write", "List", "Tagging"]
+    }
+  ]
+}

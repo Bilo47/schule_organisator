@@ -1,0 +1,130 @@
+{
+  "realm": "schulorganisator",
+  "enabled": true,
+  "displayName": "Schul-Organisator (lokal)",
+  "internationalizationEnabled": true,
+  "supportedLocales": [
+    "de"
+  ],
+  "defaultLocale": "de",
+  "roles": {
+    "realm": [
+      {
+        "name": "schulleitung",
+        "description": "Schulleitung"
+      },
+      {
+        "name": "stundenplaner",
+        "description": "Erstellt Stundenpläne und Vertretungen"
+      },
+      {
+        "name": "lehrkraft",
+        "description": "Lehrerin oder Lehrer"
+      },
+      {
+        "name": "sekretariat",
+        "description": "Schulsekretariat"
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "frontend",
+      "name": "Weboberfläche",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": [
+        "http://localhost:5173/*"
+      ],
+      "webOrigins": [
+        "http://localhost:5173"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:5173/*"
+      }
+    },
+    {
+      "clientId": "backend",
+      "name": "Backend-API",
+      "enabled": true,
+      "bearerOnly": true
+    }
+  ],
+  "users": [
+    {
+      "username": "schulleitung",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Erika",
+      "lastName": "Musterfrau",
+      "email": "schulleitung@beispielschule.invalid",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "test",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "schulleitung"
+      ]
+    },
+    {
+      "username": "planer",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Max",
+      "lastName": "Mustermann",
+      "email": "planer@beispielschule.invalid",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "test",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "stundenplaner"
+      ]
+    },
+    {
+      "username": "lehrkraft",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Lena",
+      "lastName": "Beispiel",
+      "email": "lehrkraft@beispielschule.invalid",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "test",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "lehrkraft"
+      ]
+    },
+    {
+      "username": "sekretariat",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Paul",
+      "lastName": "Platzhalter",
+      "email": "sekretariat@beispielschule.invalid",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "test",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "sekretariat"
+      ]
+    }
+  ]
+}
