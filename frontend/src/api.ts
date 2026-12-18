@@ -1,0 +1,119 @@
+// Kleine Hilfsfunktionen für die Laravel-API unter /api.
+
+export type Fach = { id: number; kuerzel: string; name: string }
+export type Sperrzeit = { tag: number; stunde: number }
+export type Lehrkraft = {
+  id: number
+  kuerzel: string
+  vorname: string
+  nachname: string
+  email: string | null
+  soll_stunden: number
+  faecher: Pick<Fach, 'id' | 'kuerzel'>[]
+  sperrzeiten: Sperrzeit[]
+}
+export type Klasse = { id: number; name: string; benachrichtigung_email: string | null }
+export type Raum = { id: number; name: string }
+export type Unterricht = {
+  id: number
+  wochenstunden: number
+  klasse: Pick<Klasse, 'id' | 'name'>
+  fach: Fach
+  lehrkraft: Pick<Lehrkraft, 'id' | 'kuerzel'>
+}
+export type Schule = { id: number; name: string; tage_pro_woche: number; stunden_pro_tag: number }
+export type Planstunde = {
+  id: number
+  tag: number
+  stunde: number
+  raum: Raum | null
+  unterricht: {
+    klasse: Pick<Klasse, 'id' | 'name'>
+    fach: Fach
+    lehrkraft: Pick<Lehrkraft, 'id' | 'kuerzel' | 'vorname' | 'nachname'>
+  }
+}
+export type Stundenplan = {
+  id: number
+  status: 'wartet' | 'rechnet' | 'fertig' | 'fehler'
+  aktiv: boolean
+  machbar: boolean | null
+  score: string | null
+  harte_verstoesse: number | null
+  weiche_strafpunkte: number | null
+  rechenzeit_sekunden: number | null
+  fehlermeldung: string | null
+  created_at: string
+  planstunden?: Planstunde[]
+}
+export type Vorschlag = {
+  lehrkraft_id: number
+  kuerzel: string
+  name: string
+  hat_fach: boolean
+  zusatzstunden_im_monat: number
+}
+export type Vertretung = {
+  id: number
+  art: 'vertretung' | 'ausfall'
+  vertretung_lehrkraft: Pick<Lehrkraft, 'id' | 'kuerzel' | 'vorname' | 'nachname'> | null
+  benachrichtigt_am: string | null
+}
+export type Bedarf = { planstunde: Planstunde; vertretung: Vertretung | null; vorschlaege: Vorschlag[] }
+export type Abwesenheit = {
+  id: number
+  von: string
+  bis: string
+  grund: string
+  lehrkraft: Pick<Lehrkraft, 'id' | 'kuerzel' | 'vorname' | 'nachname'>
+}
+export type AbrechnungZeile = {
+  lehrkraft_id: number
+  kuerzel: string
+  name: string
+  soll_stunden_pro_woche: number
+  plan_stunden_pro_woche: number
+  ausgefallen: number
+  zusatzstunden: number
+  saldo: number
+}
+export type KlassenbuchEintrag = {
+  id: number
+  datum: string
+  stunde: number
+  thema: string
+  hausaufgaben: string | null
+  fehlende: string | null
+  fach: Pick<Fach, 'id' | 'kuerzel'> | null
+}
+
+export const TAGE = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa']
+
+export class ApiFehler extends Error {}
+
+async function anfrage<T>(methode: string, pfad: string, daten?: unknown): Promise<T> {
+  const antwort = await fetch(`/api${pfad}`, {
+    method: methode,
+    headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+    body: daten === undefined ? undefined : JSON.stringify(daten),
+  })
+  if (antwort.status === 204) return undefined as T
+  const json = await antwort.json().catch(() => ({}))
+  if (!antwort.ok) {
+    // Laravel liefert Validierungsfehler als { message, errors: { feld: [text] } }.
+    const fehler = json.errors ? Object.values(json.errors as Record<string, string[]>).flat().join(' ') : json.message
+    throw new ApiFehler(fehler || `Fehler ${antwort.status}`)
+  }
+  return json as T
+}
+
+export const api = {
+  get: <T>(pfad: string) => anfrage<T>('GET', pfad),
+  post: <T>(pfad: string, daten?: unknown) => anfrage<T>('POST', pfad, daten ?? {}),
+  put: <T>(pfad: string, daten: unknown) => anfrage<T>('PUT', pfad, daten),
+  delete: (pfad: string) => anfrage<void>('DELETE', pfad),
+}
+
+export function heute(): string {
+  return new Date().toISOString().slice(0, 10)
+}
