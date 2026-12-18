@@ -1,0 +1,12 @@
+# Betriebssystem und Editoren
+.DS_Store
+Thumbs.db
+.idea/
+*.iml
+.vscode/*
+!.vscode/extensions.json
+
+# Lokale Geheimnisse – niemals einchecken
+.env
+.env.*
+!.env.example

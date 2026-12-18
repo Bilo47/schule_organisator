@@ -1,0 +1,23 @@
+app:
+  version: '@project.version@'
+
+spring:
+  application:
+    name: schule-organisator
+  datasource:
+    # Standardwerte passen zur lokalen Umgebung aus infra/docker-compose.yml.
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/schulorganisator}
+    username: ${DB_USER:schulorganisator}
+    password: ${DB_PASSWORD:schulorganisator}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    locations: classpath:db/migration
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
