@@ -1,0 +1,15 @@
+app:
+  version: '@project.version@'
+
+server:
+  port: ${SOLVER_PORT:8090}
+
+spring:
+  application:
+    name: schule-organisator-solver
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
