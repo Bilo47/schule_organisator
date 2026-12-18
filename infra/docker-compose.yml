@@ -1,0 +1,77 @@
+# Lokale Entwicklungsumgebung. Nur für Entwicklung, nie für echte Daten verwenden.
+# Start:  docker compose -f infra/docker-compose.yml up -d
+# Stopp:  docker compose -f infra/docker-compose.yml down   (Daten bleiben erhalten)
+# Reset:  docker compose -f infra/docker-compose.yml down -v (löscht alle lokalen Daten)
+
+name: schulorganisator
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: schulorganisator
+      POSTGRES_USER: schulorganisator
+      POSTGRES_PASSWORD: schulorganisator
+    ports:
+      - '5432:5432'
+    volumes:
+      - postgres-daten:/var/lib/postgresql/data
+      # Legt beim ersten Start zusätzlich die Datenbank für Keycloak an.
+      - ./postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U schulorganisator -d schulorganisator']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:8-alpine
+    ports:
+      - '6379:6379'
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.4
+    command: ['start-dev', '--import-realm']
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: keycloak
+      KC_HEALTH_ENABLED: 'true'
+    ports:
+      - '8180:8080'
+    volumes:
+      # Realm "schulorganisator" mit erfundenen Testnutzern.
+      - ./keycloak:/opt/keycloak/data/import:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # S3-kompatibler Objektspeicher (später: Archiv mit 10 Jahren Aufbewahrung).
+  objektspeicher:
+    image: chrislusf/seaweedfs:latest
+    command: ['server', '-s3', '-s3.config=/etc/seaweedfs/s3.json', '-dir=/data']
+    ports:
+      - '8333:8333' # S3-API
+    volumes:
+      - objektspeicher-daten:/data
+      - ./seaweedfs/s3.json:/etc/seaweedfs/s3.json:ro
+
+  # Fängt alle ausgehenden E-Mails ab (Benachrichtigungen an Eltern/Betriebe).
+  # Weboberfläche: http://localhost:8025
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - '1025:1025' # SMTP
+      - '8025:8025' # Weboberfläche
+
+volumes:
+  postgres-daten:
+  objektspeicher-daten:
