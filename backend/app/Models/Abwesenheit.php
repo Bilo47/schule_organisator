@@ -7,11 +7,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Abwesenheit extends Model
 {
-    public const GRUENDE = ['krank', 'fortbildung', 'klassenfahrt', 'sonstiges'];
-
     protected $table = 'abwesenheiten';
 
-    protected $fillable = ['lehrkraft_id', 'von', 'bis', 'grund', 'bemerkung'];
+    protected $fillable = ['lehrkraft_id', 'von', 'bis'];
 
     protected $casts = ['von' => 'date:Y-m-d', 'bis' => 'date:Y-m-d'];
 

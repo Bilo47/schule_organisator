@@ -6,18 +6,27 @@ use App\Models\Stundenplan;
 use App\Services\SolverClient;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Throwable;
 
-/** Läuft in der Warteschlange: schickt die Daten an den Solver und speichert den fertigen Plan. */
+/**
+ * Läuft in der eigenen Warteschlange "solver": schickt die Daten an den Solver und speichert den Plan.
+ * Ein eigener Worker für diese Warteschlange sorgt dafür, dass Mails und Plan-Jobs sich nicht blockieren (#78).
+ */
 class StundenplanBerechnen implements ShouldQueue
 {
     use Queueable;
 
-    public int $tries = 1;
+    /** Wiederholungen nur, wenn der Solver ausgelastet ist (503); jeder echte Fehler beendet den Job sofort. */
+    public int $tries = 20;
+
+    public int $maxExceptions = 1;
 
     public function __construct(public Stundenplan $stundenplan)
     {
+        $this->onQueue('solver');
         $this->timeout = (int) config('services.solver.sekunden') + 60;
     }
 
@@ -27,25 +36,43 @@ class StundenplanBerechnen implements ShouldQueue
         $schule = $plan->schule;
         $plan->update(['status' => Stundenplan::RECHNET]);
         $start = microtime(true);
+        $anfrage = $solver->anfrage($schule);
+        try {
+            $ergebnis = $solver->berechne($anfrage);
+        } catch (RequestException $e) {
+            if ($e->response->status() !== 503) {
+                throw $e;
+            }
+            // Alle Rechenplätze belegt: in 30 Sekunden erneut einreihen (#74, #78).
+            $plan->update(['status' => Stundenplan::WARTET]);
+            $this->release(30);
 
-        $ergebnis = $solver->berechne($solver->anfrage($schule, (int) config('services.solver.sekunden')));
+            return;
+        }
 
-        DB::transaction(function () use ($plan, $schule, $ergebnis, $start) {
+        // Vollständigkeit prüfen (#80): jede Wochenstunde muss einen Platz bekommen haben.
+        $soll = collect($anfrage['unterrichte'])->sum('wochenstunden');
+        $nichtVerplant = max(0, $soll - count($ergebnis['zuordnungen']));
+
+        DB::transaction(function () use ($plan, $schule, $ergebnis, $start, $nichtVerplant) {
             $plan->planstunden()->createMany(collect($ergebnis['zuordnungen'])->map(function ($z) {
                 [$tag, $stunde] = SolverClient::tagUndStunde($z['zeitslotId']);
 
                 return ['unterricht_id' => $z['unterrichtId'], 'raum_id' => $z['raumId'], 'tag' => $tag, 'stunde' => $stunde];
             })->all());
 
-            // Der erste machbare Plan wird automatisch aktiv, spätere muss die Schule selbst aktivieren.
-            $aktivieren = $ergebnis['machbar'] && ! $schule->stundenplaene()->where('aktiv', true)->exists();
+            $vollstaendig = $nichtVerplant === 0;
+            // Der erste machbare und vollständige Plan wird automatisch aktiv.
+            $aktivieren = $vollstaendig && $ergebnis['machbar'] && ! $schule->stundenplaene()->where('aktiv', true)->exists();
 
             $plan->update([
-                'status' => Stundenplan::FERTIG,
-                'machbar' => $ergebnis['machbar'],
+                'status' => $vollstaendig ? Stundenplan::FERTIG : Stundenplan::UNVOLLSTAENDIG,
+                'machbar' => $ergebnis['machbar'] && $vollstaendig,
                 'score' => $ergebnis['score'],
                 'harte_verstoesse' => $ergebnis['harteVerstoesse'],
                 'weiche_strafpunkte' => $ergebnis['weicheStrafpunkte'],
+                'regelverstoesse' => $ergebnis['regelverstoesse'] ?? [],
+                'nicht_verplant' => $nichtVerplant,
                 'rechenzeit_sekunden' => (int) round(microtime(true) - $start),
                 'aktiv' => $aktivieren,
             ]);
@@ -54,10 +81,11 @@ class StundenplanBerechnen implements ShouldQueue
 
     public function failed(?Throwable $fehler): void
     {
+        // Technische Details nur ins Log, der Schule eine verständliche Meldung (#81).
+        Log::error('Planberechnung fehlgeschlagen', ['stundenplan' => $this->stundenplan->id, 'fehler' => $fehler?->getMessage()]);
         $this->stundenplan->update([
             'status' => Stundenplan::FEHLER,
-            'fehlermeldung' => 'Der Stundenplan-Generator ist nicht erreichbar oder hat einen Fehler gemeldet: '
-                .($fehler?->getMessage() ?? 'unbekannt'),
+            'fehlermeldung' => 'Der Stundenplan-Generator ist gerade nicht erreichbar oder hat einen Fehler gemeldet. Bitte später erneut versuchen.',
         ]);
     }
 }

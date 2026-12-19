@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api, type Schule } from './api'
+import { rechteAn, ROLLENNAMEN, type Aktion, type Ich } from './rechte'
 import Abrechnung from './seiten/Abrechnung'
 import Klassenbuch from './seiten/Klassenbuch'
 import Stammdaten from './seiten/Stammdaten'
@@ -8,29 +9,31 @@ import VertretungSeite from './seiten/VertretungSeite'
 
 type BackendStatus = { state: 'laden' } | { state: 'ok'; version: string } | { state: 'fehler' }
 
-const SEITEN = {
-  stammdaten: 'Stammdaten',
-  stundenplan: 'Stundenplan',
-  vertretung: 'Vertretung',
-  klassenbuch: 'Klassenbuch',
-  abrechnung: 'Abrechnung',
-} as const
-type Seite = keyof typeof SEITEN
+// Jede Seite erscheint nur, wenn die Rolle sie lesen darf (Rollenkonzept, #73).
+const SEITEN: Record<string, { titel: string; recht: Aktion }> = {
+  stammdaten: { titel: 'Stammdaten', recht: 'lehrkraefte.lesen' },
+  stundenplan: { titel: 'Stundenplan', recht: 'stundenplan.lesen' },
+  vertretung: { titel: 'Vertretung', recht: 'vertretung.lesen' },
+  klassenbuch: { titel: 'Klassenbuch', recht: 'klassenbuch.lesen' },
+  abrechnung: { titel: 'Abrechnung', recht: 'abrechnung.lesen' },
+}
 
-export default function App() {
+export default function App({ abmelden }: { abmelden?: () => void }) {
   const [status, setStatus] = useState<BackendStatus>({ state: 'laden' })
+  const [ich, setIch] = useState<Ich | null>(null)
   const [schulen, setSchulen] = useState<Schule[]>([])
   const [schuleId, setSchuleId] = useState<number | null>(null)
-  const [seite, setSeite] = useState<Seite>('stundenplan')
+  const [seite, setSeite] = useState('stundenplan')
 
   useEffect(() => {
     api
       .get<{ version: string }>('/status')
       .then((data) => {
         setStatus({ state: 'ok', version: data.version })
-        return api.get<Schule[]>('/schulen')
+        return Promise.all([api.get<Ich>('/me'), api.get<Schule[]>('/schulen')])
       })
-      .then((liste) => {
+      .then(([me, liste]) => {
+        setIch(me)
         setSchulen(liste)
         if (liste.length > 0) setSchuleId(liste[0].id)
       })
@@ -38,6 +41,9 @@ export default function App() {
   }, [])
 
   const schule = schulen.find((s) => s.id === schuleId)
+  const rechte = ich && schule ? rechteAn(ich, schule.id) : null
+  const sichtbar = rechte ? Object.keys(SEITEN).filter((s) => rechte.darf(SEITEN[s].recht)) : []
+  const aktuelleSeite = sichtbar.includes(seite) ? seite : sichtbar[0]
 
   return (
     <>
@@ -53,30 +59,45 @@ export default function App() {
           </select>
         )}
         {schule && schulen.length === 1 && <span className="schulname">{schule.name}</span>}
+        {ich && (
+          <span className="benutzer">
+            {ich.name ?? ich.benutzername}
+            {rechte && rechte.rollen.length > 0 && ` (${rechte.rollen.map((r) => ROLLENNAMEN[r]).join(', ')})`}
+            {abmelden && (
+              <button className="klein" onClick={abmelden}>
+                Abmelden
+              </button>
+            )}
+          </span>
+        )}
         <p role="status" className="status">
           {status.state === 'laden' && 'Verbinde mit dem Backend …'}
           {status.state === 'ok' && `Backend erreichbar (Version ${status.version})`}
           {status.state === 'fehler' && 'Backend nicht erreichbar'}
         </p>
       </header>
-      {schule && (
+      {schule && sichtbar.length > 0 && (
         <nav>
-          {(Object.keys(SEITEN) as Seite[]).map((s) => (
-            <button key={s} className={s === seite ? 'aktiv' : ''} onClick={() => setSeite(s)}>
-              {SEITEN[s]}
+          {sichtbar.map((s) => (
+            <button key={s} className={s === aktuelleSeite ? 'aktiv' : ''} onClick={() => setSeite(s)}>
+              {SEITEN[s].titel}
             </button>
           ))}
         </nav>
       )}
       <main>
-        {status.state === 'ok' && schulen.length === 0 && (
-          <p>Noch keine Schule angelegt. Für Demo-Daten im Ordner backend/ ausführen: php artisan db:seed</p>
+        {ich && schulen.length === 0 && (
+          <p>
+            {ich.betreiber
+              ? 'Noch keine Schule angelegt. Für Demo-Daten im Ordner backend/ ausführen: php artisan db:seed'
+              : 'Ihr Zugang ist noch keiner Schule zugeordnet. Bitte wenden Sie sich an den Schul-Admin.'}
+          </p>
         )}
-        {schule && seite === 'stammdaten' && <Stammdaten schule={schule} />}
-        {schule && seite === 'stundenplan' && <StundenplanSeite schule={schule} />}
-        {schule && seite === 'vertretung' && <VertretungSeite schule={schule} />}
-        {schule && seite === 'klassenbuch' && <Klassenbuch schule={schule} />}
-        {schule && seite === 'abrechnung' && <Abrechnung schule={schule} />}
+        {schule && rechte && aktuelleSeite === 'stammdaten' && <Stammdaten schule={schule} rechte={rechte} />}
+        {schule && rechte && aktuelleSeite === 'stundenplan' && <StundenplanSeite schule={schule} rechte={rechte} />}
+        {schule && rechte && aktuelleSeite === 'vertretung' && <VertretungSeite schule={schule} rechte={rechte} />}
+        {schule && rechte && aktuelleSeite === 'klassenbuch' && <Klassenbuch schule={schule} rechte={rechte} />}
+        {schule && rechte && aktuelleSeite === 'abrechnung' && <Abrechnung schule={schule} />}
       </main>
     </>
   )

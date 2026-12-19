@@ -34,9 +34,14 @@ class StundenplanTest extends TestCase
                 'weicheStrafpunkte' => 5, 'zuordnungen' => $zuordnungen]);
         }]);
 
+        $this->alsRolle($schule, 'stundenplaner');
         $plan = $this->postJson("/api/schulen/{$schule->id}/stundenplaene")->assertAccepted()->json();
 
-        Http::assertSent(fn (Request $r) => count($r['zeitslots']) === 40
+        Http::assertSent(fn (Request $r) => ! str_contains($r->url(), '/certs')
+            && $r->hasHeader('Authorization', 'Bearer '.config('services.solver.token'))
+            && collect($r['unterrichte'])->pluck('id')->all() === collect($r['unterrichte'])->pluck('id')->sort()->values()->all()
+            && collect($r['raeume'])->contains(fn ($raum) => $raum['raumart'] === 'sporthalle')
+            && count($r['zeitslots']) === 40
             && count($r['unterrichte']) === 58
             && collect($r['sperrzeiten'])->contains(['lehrkraftId' => $schule->lehrkraefte()->where('kuerzel', 'SCH')->value('id'), 'zeitslotId' => 101]));
 
@@ -55,6 +60,7 @@ class StundenplanTest extends TestCase
         $schule = Schule::first();
         Http::fake(['*/api/plan' => Http::response('kaputt', 500)]);
 
+        $this->alsRolle($schule, 'stundenplaner');
         try {
             $this->postJson("/api/schulen/{$schule->id}/stundenplaene");
         } catch (\Throwable) {
@@ -64,11 +70,50 @@ class StundenplanTest extends TestCase
         $plan = Stundenplan::first();
         $this->assertSame(Stundenplan::FEHLER, $plan->status);
         $this->assertStringContainsString('nicht erreichbar', $plan->fehlermeldung);
+        // Keine technischen Details (URL, Statuscode) für die Schule.
+        $this->assertStringNotContainsString('http', $plan->fehlermeldung);
+    }
+
+    public function test_unvollstaendiger_plan_wird_nicht_aktiv(): void
+    {
+        $this->seed(DemoSchuleSeeder::class);
+        $schule = Schule::first();
+        Http::fake(['*/api/plan' => Http::response(['machbar' => true, 'score' => '0hard/0soft', 'harteVerstoesse' => 0,
+            'weicheStrafpunkte' => 0, 'zuordnungen' => [], 'regelverstoesse' => []])]);
+
+        $this->alsRolle($schule, 'stundenplaner');
+        $id = $this->postJson("/api/schulen/{$schule->id}/stundenplaene")->assertAccepted()->json('id');
+
+        $plan = Stundenplan::find($id);
+        $this->assertSame(Stundenplan::UNVOLLSTAENDIG, $plan->status);
+        $this->assertSame(168, $plan->nicht_verplant);
+        $this->assertFalse($plan->aktiv);
+    }
+
+    public function test_ausgelasteter_solver_wird_spaeter_erneut_gefragt(): void
+    {
+        $this->seed(DemoSchuleSeeder::class);
+        $schule = Schule::first();
+        Http::fake(['*/api/plan' => Http::response(['fehler' => 'belegt'], 503)]);
+
+        $this->alsRolle($schule, 'stundenplaner');
+        $id = $this->postJson("/api/schulen/{$schule->id}/stundenplaene")->assertAccepted()->json('id');
+
+        $this->assertSame(Stundenplan::WARTET, Stundenplan::find($id)->status);
+    }
+
+    public function test_pro_schule_nur_eine_laufende_berechnung(): void
+    {
+        $this->seed(DemoSchuleSeeder::class);
+        $schule = Schule::first();
+        $schule->stundenplaene()->create(['status' => Stundenplan::RECHNET]);
+
+        $this->alsRolle($schule, 'stundenplaner')->postJson("/api/schulen/{$schule->id}/stundenplaene")->assertUnprocessable();
     }
 
     public function test_ohne_stundentafel_kein_plan(): void
     {
         $schule = Schule::create(['name' => 'Leer']);
-        $this->postJson("/api/schulen/{$schule->id}/stundenplaene")->assertUnprocessable();
+        $this->alsRolle($schule, 'stundenplaner')->postJson("/api/schulen/{$schule->id}/stundenplaene")->assertUnprocessable();
     }
 }

@@ -10,7 +10,7 @@ class Fach extends Model
 {
     protected $table = 'faecher';
 
-    protected $fillable = ['kuerzel', 'name'];
+    protected $fillable = ['kuerzel', 'name', 'raumart'];
 
     public function schule(): BelongsTo
     {

@@ -38,7 +38,10 @@ return [
     // Java-Dienst, der die Stundenpläne berechnet (Ordner solver/).
     'solver' => [
         'url' => env('SOLVER_URL', 'http://localhost:8090'),
-        'sekunden' => (int) env('SOLVER_SEKUNDEN', 60),
+        // Gemeinsames Geheimnis mit dem Solver (dort SOLVER_TOKEN). Ohne Token lehnt der Solver ab.
+        'token' => env('SOLVER_TOKEN'),
+        // Notbremse für die Rechenzeit; der Solver hört vorher auf, wenn sich nichts mehr verbessert.
+        'sekunden' => min(300, (int) env('SOLVER_SEKUNDEN', 120)),
     ],
 
 ];

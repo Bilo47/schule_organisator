@@ -23,6 +23,8 @@ public class StundenplanRegeln implements ConstraintProvider {
             lehrkraftDoppeltBelegt(factory),
             klasseDoppeltBelegt(factory),
             lehrkraftGesperrt(factory),
+            falscheRaumart(factory),
+            fachraumUnnoetigBelegt(factory),
             fachMehrfachAmTag(factory),
             freistundenDerKlasse(factory),
             spaeteStunden(factory)
@@ -58,6 +60,22 @@ public class StundenplanRegeln implements ConstraintProvider {
             .filter(Lektion::istGesperrt)
             .penalize(HardSoftScore.ONE_HARD)
             .asConstraint("Lehrkraft nicht verfuegbar");
+    }
+
+    /** Sport nur in der Sporthalle, Informatik nur im EDV-Raum usw. (#80). */
+    Constraint falscheRaumart(ConstraintFactory factory) {
+        return factory.forEach(Lektion.class)
+            .filter(Lektion::falscheRaumart)
+            .penalize(HardSoftScore.ONE_HARD)
+            .asConstraint("Falsche Raumart");
+    }
+
+    /** Fachräume für die Fächer freihalten, die sie brauchen. */
+    Constraint fachraumUnnoetigBelegt(ConstraintFactory factory) {
+        return factory.forEach(Lektion.class)
+            .filter(Lektion::belegtFachraumUnnoetig)
+            .penalize(HardSoftScore.ofSoft(5))
+            .asConstraint("Fachraum unnoetig belegt");
     }
 
     /** Dasselbe Fach mehrmals am Tag ist nur als Doppelstunde (direkt hintereinander) gut. */

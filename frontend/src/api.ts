@@ -1,6 +1,14 @@
 // Kleine Hilfsfunktionen für die Laravel-API unter /api.
 
-export type Fach = { id: number; kuerzel: string; name: string }
+export const RAUMARTEN: Record<string, string> = {
+  normal: 'Normaler Raum',
+  edv: 'EDV-Raum',
+  sporthalle: 'Sporthalle',
+  fachraum_nw: 'Fachraum Naturwissenschaften',
+  werkstatt: 'Werkstatt',
+}
+
+export type Fach = { id: number; kuerzel: string; name: string; raumart: string }
 export type Sperrzeit = { tag: number; stunde: number }
 export type Lehrkraft = {
   id: number
@@ -13,7 +21,7 @@ export type Lehrkraft = {
   sperrzeiten: Sperrzeit[]
 }
 export type Klasse = { id: number; name: string; benachrichtigung_email: string | null }
-export type Raum = { id: number; name: string }
+export type Raum = { id: number; name: string; raumart: string }
 export type Unterricht = {
   id: number
   wochenstunden: number
@@ -35,7 +43,7 @@ export type Planstunde = {
 }
 export type Stundenplan = {
   id: number
-  status: 'wartet' | 'rechnet' | 'fertig' | 'fehler'
+  status: 'wartet' | 'rechnet' | 'fertig' | 'unvollstaendig' | 'fehler'
   aktiv: boolean
   machbar: boolean | null
   score: string | null
@@ -43,6 +51,8 @@ export type Stundenplan = {
   weiche_strafpunkte: number | null
   rechenzeit_sekunden: number | null
   fehlermeldung: string | null
+  nicht_verplant: number | null
+  regelverstoesse: { regel: string; hart: boolean; anzahl: number }[] | null
   created_at: string
   planstunden?: Planstunde[]
 }
@@ -64,7 +74,6 @@ export type Abwesenheit = {
   id: number
   von: string
   bis: string
-  grund: string
   lehrkraft: Pick<Lehrkraft, 'id' | 'kuerzel' | 'vorname' | 'nachname'>
 }
 export type AbrechnungZeile = {
@@ -91,10 +100,21 @@ export const TAGE = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa']
 
 export class ApiFehler extends Error {}
 
+/** Liefert das Anmelde-Token; main.tsx setzt hier Keycloak ein, Tests lassen es leer. */
+let tokenQuelle: () => Promise<string | undefined> = async () => undefined
+export function setzeTokenQuelle(quelle: () => Promise<string | undefined>) {
+  tokenQuelle = quelle
+}
+
 async function anfrage<T>(methode: string, pfad: string, daten?: unknown): Promise<T> {
+  const token = await tokenQuelle()
   const antwort = await fetch(`/api${pfad}`, {
     method: methode,
-    headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+    headers: {
+      Accept: 'application/json',
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
     body: daten === undefined ? undefined : JSON.stringify(daten),
   })
   if (antwort.status === 204) return undefined as T
@@ -112,6 +132,11 @@ export const api = {
   post: <T>(pfad: string, daten?: unknown) => anfrage<T>('POST', pfad, daten ?? {}),
   put: <T>(pfad: string, daten: unknown) => anfrage<T>('PUT', pfad, daten),
   delete: (pfad: string) => anfrage<void>('DELETE', pfad),
+}
+
+/** Rückfrage vor Löschen und Zurücknehmen (#79). */
+export function bestaetigt(frage: string): boolean {
+  return window.confirm(frage)
 }
 
 export function heute(): string {

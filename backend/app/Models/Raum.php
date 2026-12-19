@@ -8,5 +8,5 @@ class Raum extends Model
 {
     protected $table = 'raeume';
 
-    protected $fillable = ['name'];
+    protected $fillable = ['name', 'raumart'];
 }

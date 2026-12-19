@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
 import { api, type Schule, type Stundenplan } from '../api'
 import Raster from './Raster'
+import type { Rechte } from '../rechte'
 import { useDaten } from './useDaten'
 
 type Ansicht = 'klasse' | 'lehrkraft' | 'raum'
 
-export default function StundenplanSeite({ schule }: { schule: Schule }) {
+export default function StundenplanSeite({ schule, rechte }: { schule: Schule; rechte: Rechte }) {
+  const darfErstellen = rechte.darf('stundenplan.erstellen')
   const basis = `/schulen/${schule.id}/stundenplaene`
   const liste = useDaten<Stundenplan[]>(basis, [])
   const [gewaehlt, setGewaehlt] = useState<number | null>(null)
@@ -41,9 +43,14 @@ export default function StundenplanSeite({ schule }: { schule: Schule }) {
   }
 
   async function aktivieren(id: number) {
-    await api.post(`${basis}/${id}/aktivieren`)
-    liste.neuLaden()
-    plan.neuLaden()
+    try {
+      setFehler(null)
+      await api.post(`${basis}/${id}/aktivieren`)
+      liste.neuLaden()
+      plan.neuLaden()
+    } catch (e) {
+      setFehler((e as Error).message)
+    }
   }
 
   const stunden = useMemo(() => plan.daten?.planstunden ?? [], [plan.daten])
@@ -66,9 +73,11 @@ export default function StundenplanSeite({ schule }: { schule: Schule }) {
     <section>
       <h2>Stundenplan</h2>
       <div className="werkzeuge">
-        <button className="primaer" onClick={erstellen} disabled={laeuft}>
-          {laeuft ? 'Plan wird berechnet …' : 'Plan automatisch erstellen'}
-        </button>
+        {darfErstellen && (
+          <button className="primaer" onClick={erstellen} disabled={laeuft}>
+            {laeuft ? 'Plan wird berechnet …' : 'Plan automatisch erstellen'}
+          </button>
+        )}
         {liste.daten.length > 0 && (
           <select aria-label="Plan" value={planId ?? ''} onChange={(e) => setGewaehlt(Number(e.target.value))}>
             {liste.daten.map((p) => (
@@ -81,7 +90,7 @@ export default function StundenplanSeite({ schule }: { schule: Schule }) {
         )}
       </div>
       {fehler && <p className="fehler">{fehler}</p>}
-      {plan.daten && <PlanInfo plan={plan.daten} aktivieren={aktivieren} />}
+      {plan.daten && <PlanInfo plan={plan.daten} aktivieren={darfErstellen ? aktivieren : undefined} />}
 
       {stunden.length > 0 && (
         <>
@@ -115,15 +124,35 @@ export default function StundenplanSeite({ schule }: { schule: Schule }) {
   )
 }
 
-function PlanInfo({ plan, aktivieren }: { plan: Stundenplan; aktivieren: (id: number) => void }) {
+function PlanInfo({ plan, aktivieren }: { plan: Stundenplan; aktivieren?: (id: number) => void }) {
   if (plan.status === 'fehler') return <p className="fehler">{plan.fehlermeldung}</p>
-  if (plan.status !== 'fertig') return <p className="hinweis">Der Generator rechnet. Das dauert bis zu ein paar Minuten.</p>
+  if (plan.status === 'wartet' || plan.status === 'rechnet') {
+    return <p className="hinweis">Der Generator rechnet. Das dauert bis zu ein paar Minuten.</p>
+  }
+  const verstoesse = (plan.regelverstoesse ?? []).filter((v) => v.hart)
   return (
-    <p className={plan.machbar ? 'hinweis' : 'warnung'}>
-      {plan.machbar
-        ? `Plan ohne Konflikte erstellt in ${plan.rechenzeit_sekunden} Sekunden, ${plan.weiche_strafpunkte} Strafpunkte für Wunschregeln.`
-        : `Achtung: ${plan.harte_verstoesse} Konflikte (z. B. Lehrkraft doppelt belegt). Bitte Stundentafel, Räume oder Sperrzeiten prüfen.`}{' '}
-      {plan.aktiv ? <strong>Dieser Plan ist aktiv.</strong> : <button onClick={() => aktivieren(plan.id)}>Als aktiven Plan setzen</button>}
-    </p>
+    <div className={plan.machbar ? 'hinweis' : 'warnung'}>
+      <p>
+        {plan.status === 'unvollstaendig'
+          ? `Achtung: ${plan.nicht_verplant} Wochenstunden haben keinen Platz bekommen. Der Plan wird nicht automatisch aktiv.`
+          : plan.machbar
+            ? `Plan ohne Konflikte erstellt in ${plan.rechenzeit_sekunden} Sekunden, ${plan.weiche_strafpunkte} Strafpunkte für Wunschregeln.`
+            : `Achtung: ${plan.harte_verstoesse} Konflikte. Bitte Stundentafel, Räume oder Sperrzeiten prüfen.`}{' '}
+        {plan.aktiv ? (
+          <strong>Dieser Plan ist aktiv.</strong>
+        ) : (
+          aktivieren && plan.status === 'fertig' && <button onClick={() => aktivieren(plan.id)}>Als aktiven Plan setzen</button>
+        )}
+      </p>
+      {verstoesse.length > 0 && (
+        <ul>
+          {verstoesse.map((v) => (
+            <li key={v.regel}>
+              {v.regel}: {v.anzahl}×
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   )
 }

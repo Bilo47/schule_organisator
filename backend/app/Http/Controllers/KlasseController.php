@@ -28,6 +28,10 @@ class KlasseController extends Controller
 
     public function destroy(Schule $schule, Klasse $klasse)
     {
+        $anzahl = $schule->unterrichte()->where('klasse_id', $klasse->id)->count();
+        if ($anzahl > 0) {
+            return response()->json(['message' => "Die Klasse hat noch $anzahl Unterrichte in der Stundentafel. Bitte diese zuerst entfernen."], 422);
+        }
         $klasse->delete();
 
         return response()->noContent();
@@ -36,7 +40,7 @@ class KlasseController extends Controller
     private function pruefe(Request $request, Schule $schule, ?Klasse $klasse = null): array
     {
         return $request->validate([
-            'name' => ['required', 'string', 'max:50',
+            'name' => ['required', 'string', 'max:50', 'regex:'.Eingabe::NAME,
                 Rule::unique('klassen')->where('schule_id', $schule->id)->ignore($klasse)],
             'benachrichtigung_email' => ['nullable', 'email'],
         ]);

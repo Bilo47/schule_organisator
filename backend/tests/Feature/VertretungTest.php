@@ -54,9 +54,10 @@ class VertretungTest extends TestCase
         $this->stunde = $plan->planstunden()->create(['unterricht_id' => $maA->id, 'raum_id' => $raum->id, 'tag' => 1, 'stunde' => 2]);
         $plan->planstunden()->create(['unterricht_id' => $deB->id, 'raum_id' => $raum->id, 'tag' => 1, 'stunde' => 2]);
 
+        $this->alsRolle($this->schule, 'stundenplaner');
         $this->postJson("/api/schulen/{$this->schule->id}/abwesenheiten", [
-            'lehrkraft_id' => $this->krank->id, 'von' => self::MONTAG, 'bis' => '2026-12-09', 'grund' => 'krank',
-        ])->assertCreated();
+            'lehrkraft_id' => $this->krank->id, 'von' => self::MONTAG, 'bis' => '2026-12-09',
+        ])->assertCreated()->assertJsonMissingPath('grund');
     }
 
     public function test_vertretungsplan_zeigt_betroffene_stunden_und_vorschlaege(): void
@@ -120,5 +121,28 @@ class VertretungTest extends TestCase
 
         $this->assertSoftDeleted('vertretungen', ['id' => $id]);
         $this->assertSame(1, Vertretung::withTrashed()->count());
+    }
+
+    public function test_mail_macht_aus_namen_keine_links(): void
+    {
+        $this->mitFach->update(['vorname' => '[Jetzt', 'nachname' => 'bestätigen](https://phish.example)']);
+        $id = $this->postJson("/api/schulen/{$this->schule->id}/vertretungen", [
+            'planstunde_id' => $this->stunde->id, 'datum' => self::MONTAG, 'art' => 'vertretung',
+            'vertretung_lehrkraft_id' => $this->mitFach->id,
+        ])->assertCreated()->json('id');
+
+        $html = (string) (new VertretungMitteilung(Vertretung::find($id)))->toMail(new AnonymousNotifiable)->render();
+        $this->assertStringNotContainsString('href="https://phish.example"', $html);
+    }
+
+    public function test_lehrkraft_meldet_nur_sich_selbst_krank(): void
+    {
+        $basis = "/api/schulen/{$this->schule->id}/abwesenheiten";
+        $this->alsRolle($this->schule, 'lehrkraft', $this->mitFach->id, 'mit');
+
+        $this->postJson($basis, ['lehrkraft_id' => $this->ohneFach->id, 'von' => self::MONTAG, 'bis' => self::MONTAG])->assertForbidden();
+        $this->postJson($basis, ['lehrkraft_id' => $this->mitFach->id, 'von' => self::MONTAG, 'bis' => self::MONTAG])->assertCreated();
+        $this->getJson("/api/schulen/{$this->schule->id}/abrechnung?monat=2026-12")->assertOk()
+            ->assertJsonCount(1, 'lehrkraefte')->assertJsonPath('lehrkraefte.0.kuerzel', 'MIT');
     }
 }

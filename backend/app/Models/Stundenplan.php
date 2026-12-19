@@ -16,12 +16,15 @@ class Stundenplan extends Model
 
     public const FEHLER = 'fehler';
 
+    /** Der Solver hat nicht alle Wochenstunden untergebracht. */
+    public const UNVOLLSTAENDIG = 'unvollstaendig';
+
     protected $table = 'stundenplaene';
 
     protected $fillable = ['status', 'aktiv', 'machbar', 'score', 'harte_verstoesse', 'weiche_strafpunkte',
-        'rechenzeit_sekunden', 'fehlermeldung'];
+        'rechenzeit_sekunden', 'fehlermeldung', 'nicht_verplant', 'regelverstoesse'];
 
-    protected $casts = ['aktiv' => 'boolean', 'machbar' => 'boolean'];
+    protected $casts = ['aktiv' => 'boolean', 'machbar' => 'boolean', 'regelverstoesse' => 'array'];
 
     public function schule(): BelongsTo
     {
