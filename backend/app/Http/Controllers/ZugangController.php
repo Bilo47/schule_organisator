@@ -23,15 +23,26 @@ class ZugangController extends Controller
             'lehrkraft_id' => ['nullable', 'required_if:rolle,lehrkraft', Rule::exists('lehrkraefte', 'id')->where('schule_id', $schule->id)],
             'schueler_id' => ['nullable', 'required_if:rolle,schueler', Rule::exists('schueler', 'id')->where('schule_id', $schule->id)],
         ]);
+        $verknuepfung = [
+            'lehrkraft_id' => $daten['rolle'] === 'lehrkraft' ? (int) $daten['lehrkraft_id'] : null,
+            'schueler_id' => $daten['rolle'] === 'schueler' ? (int) $daten['schueler_id'] : null,
+        ];
+        $vorhanden = $schule->zugaenge()->where(['benutzername' => $daten['benutzername'], 'rolle' => $daten['rolle']])->first();
+        if ($vorhanden && ($vorhanden->lehrkraft_id !== $verknuepfung['lehrkraft_id'] || $vorhanden->schueler_id !== $verknuepfung['schueler_id'])) {
+            return response()->json(['message' => 'Dieser Benutzername hat die Rolle schon, aber mit einer anderen Verknüpfung. Bitte den alten Zugang zuerst entfernen.'], 422);
+        }
+        // Ein Schüler oder eine Lehrkraft hat höchstens einen Login (sonst wäre unklar, wer was gesehen hat).
+        foreach (['lehrkraft_id', 'schueler_id'] as $feld) {
+            if ($verknuepfung[$feld] && $schule->zugaenge()->where($feld, $verknuepfung[$feld])->where('benutzername', '!=', $daten['benutzername'])->exists()) {
+                return response()->json(['message' => 'Diese Person ist schon mit einem anderen Benutzernamen verknüpft.'], 422);
+            }
+        }
         $zugang = $schule->zugaenge()->firstOrCreate(
             ['benutzername' => $daten['benutzername'], 'rolle' => $daten['rolle']],
-            [
-                'lehrkraft_id' => $daten['rolle'] === 'lehrkraft' ? $daten['lehrkraft_id'] : null,
-                'schueler_id' => $daten['rolle'] === 'schueler' ? $daten['schueler_id'] : null,
-            ],
+            $verknuepfung,
         );
 
-        return response()->json($zugang, 201);
+        return response()->json($zugang->load(['lehrkraft:id,kuerzel', 'schueler:id,vorname,nachname,klasse_id']), 201);
     }
 
     public function destroy(Schule $schule, Zugang $zugang)

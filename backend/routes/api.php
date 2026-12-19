@@ -12,6 +12,7 @@ use App\Http\Controllers\NoteController;
 use App\Http\Controllers\RaumController;
 use App\Http\Controllers\SchuelerAppController;
 use App\Http\Controllers\SchuelerController;
+use App\Http\Controllers\SchuelerImportController;
 use App\Http\Controllers\SchuleController;
 use App\Http\Controllers\StatusController;
 use App\Http\Controllers\StundenplanController;
@@ -63,6 +64,8 @@ Route::middleware('anmeldung')->group(function () {
             Route::put("$pfad/{{$parameter}}", [$controller, 'update'])->middleware("recht:$bereich.aendern")->name("$pfad.update");
             Route::delete("$pfad/{{$parameter}}", [$controller, 'destroy'])->middleware("recht:$bereich.aendern")->name("$pfad.destroy");
         }
+
+        Route::post('schueler-import', SchuelerImportController::class)->middleware('recht:schueler.aendern')->name('schueler.import');
 
         Route::get('stundenplaene', [StundenplanController::class, 'index'])->middleware('recht:stundenplan.lesen')->name('stundenplaene.index');
         Route::get('stundenplaene/{stundenplan}', [StundenplanController::class, 'show'])->middleware('recht:stundenplan.lesen')->name('stundenplaene.show');

@@ -94,6 +94,21 @@ export type Schueler = {
   klasse_id: number
   klasse?: Pick<Klasse, 'id' | 'name'>
 }
+export type ZugangEintrag = {
+  id: number
+  benutzername: string
+  rolle: string
+  lehrkraft: Pick<Lehrkraft, 'id' | 'kuerzel'> | null
+  schueler: Pick<Schueler, 'id' | 'vorname' | 'nachname' | 'klasse_id'> | null
+}
+export type ImportErgebnis = {
+  probelauf: boolean
+  neu: number
+  aktualisiert: number
+  unveraendert: number
+  logins: number
+  zeilen: { zeile: number; nachname: string; vorname: string; klasse: string; aktion: 'neu' | 'aktualisiert' | 'unveraendert'; benutzername: string | null }[]
+}
 export type Fehlzeit = {
   id: number
   datum: string

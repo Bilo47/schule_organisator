@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
-import { api, bestaetigt, type Klasse, type Schueler, type Schule } from '../api'
-import { Karte, Leer, Meldung, Seitenkopf } from '../design/Bausteine'
+import { api, bestaetigt, type ImportErgebnis, type Klasse, type Schueler, type Schule } from '../api'
+import { Chip, Karte, Leer, Meldung, Seitenkopf } from '../design/Bausteine'
 import { useDaten } from './useDaten'
 
 /** Schülerinnen und Schüler pflegen (Schuladmin, Sekretariat). Später auch per Import aus Untis/CSV (#105). */
@@ -59,6 +59,7 @@ export default function SchuelerVerwaltung({ schule }: { schule: Schule }) {
         </Karte>
       )}
       {fehler && <Meldung ton="fehler">{fehler}</Meldung>}
+      <Import schule={schule} fertig={schueler.neuLaden} />
       <Karte titel="Klassenliste" buendig>
       <div className="tabelle-rahmen">
       <table>
@@ -94,5 +95,107 @@ export default function SchuelerVerwaltung({ schule }: { schule: Schule }) {
       {schueler.daten.length === 0 && <Leer>In dieser Klasse sind noch keine Schüler angelegt.</Leer>}
       </Karte>
     </section>
+  )
+}
+
+const AKTIONEN: Record<ImportErgebnis['zeilen'][number]['aktion'], { text: string; ton: 'erfolg' | 'primaer' | 'neutral' }> = {
+  neu: { text: 'neu', ton: 'erfolg' },
+  aktualisiert: { text: 'wird aktualisiert', ton: 'primaer' },
+  unveraendert: { text: 'unverändert', ton: 'neutral' },
+}
+
+/** Schülerliste als CSV einlesen: erst prüfen (Probelauf), dann übernehmen. */
+function Import({ schule, fertig }: { schule: Schule; fertig: () => void }) {
+  const [csv, setCsv] = useState<string | null>(null)
+  const [dateiname, setDateiname] = useState('')
+  const [ergebnis, setErgebnis] = useState<ImportErgebnis | null>(null)
+  const [fehler, setFehler] = useState<string | null>(null)
+  const [laeuft, setLaeuft] = useState(false)
+
+  async function senden(probelauf: boolean) {
+    if (!csv) return
+    setLaeuft(true)
+    setFehler(null)
+    try {
+      const antwort = await api.post<ImportErgebnis>(`/schulen/${schule.id}/schueler-import`, { csv, probelauf })
+      setErgebnis(antwort)
+      if (!probelauf) fertig()
+    } catch (err) {
+      setErgebnis(null)
+      setFehler((err as Error).message)
+    } finally {
+      setLaeuft(false)
+    }
+  }
+
+  return (
+    <Karte titel="Schülerliste importieren (CSV)">
+      <p className="nebentext">
+        Kopfzeile mit den Spalten Nachname, Vorname, Klasse, optional Kennung und Benutzername (Trennzeichen Semikolon, Komma oder
+        Tab). Mit Kennung werden vorhandene Schüler aktualisiert, mit Benutzername wird gleich der Login verknüpft. Bei Fehlern wird
+        nichts gespeichert.
+      </p>
+      <div className="formular-zeile">
+        <input
+          type="file"
+          accept=".csv,.txt,text/csv"
+          aria-label="CSV-Datei"
+          onChange={async (e) => {
+            const datei = e.target.files?.[0]
+            setErgebnis(null)
+            setFehler(null)
+            setDateiname(datei?.name ?? '')
+            setCsv(datei ? await datei.text() : null)
+          }}
+        />
+        <button type="button" disabled={!csv || laeuft} onClick={() => void senden(true)}>
+          Prüfen
+        </button>
+        {ergebnis?.probelauf && (
+          <button type="button" className="primaer" disabled={laeuft} onClick={() => void senden(false)}>
+            Jetzt importieren
+          </button>
+        )}
+      </div>
+      {fehler && <Meldung ton="fehler">{fehler}</Meldung>}
+      {ergebnis && (
+        <>
+          <Meldung ton={ergebnis.probelauf ? 'info' : 'erfolg'} titel={ergebnis.probelauf ? `Probelauf für ${dateiname}` : 'Import abgeschlossen'}>
+            {ergebnis.neu} neu, {ergebnis.aktualisiert} aktualisiert, {ergebnis.unveraendert} unverändert, {ergebnis.logins} neue Logins.
+            {ergebnis.probelauf && ' Es wurde noch nichts gespeichert.'}
+          </Meldung>
+          {ergebnis.probelauf && (
+            <div className="tabelle-rahmen">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Zeile</th>
+                    <th>Name</th>
+                    <th>Klasse</th>
+                    <th>Login</th>
+                    <th>Was passiert</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {ergebnis.zeilen.map((z) => (
+                    <tr key={z.zeile}>
+                      <td>{z.zeile}</td>
+                      <td>
+                        {z.nachname}, {z.vorname}
+                      </td>
+                      <td>{z.klasse}</td>
+                      <td>{z.benutzername}</td>
+                      <td>
+                        <Chip ton={AKTIONEN[z.aktion].ton}>{AKTIONEN[z.aktion].text}</Chip>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </>
+      )}
+    </Karte>
   )
 }
