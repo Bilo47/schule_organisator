@@ -8,6 +8,7 @@ import Abrechnung from './seiten/Abrechnung'
 import Klassenbuch from './seiten/Klassenbuch'
 import Noten from './seiten/Noten'
 import SchuelerVerwaltung from './seiten/SchuelerVerwaltung'
+import Zugaenge from './seiten/Zugaenge'
 import Stammdaten from './seiten/Stammdaten'
 import StundenplanSeite from './seiten/StundenplanSeite'
 import VertretungSeite from './seiten/VertretungSeite'
@@ -21,6 +22,7 @@ const SEITEN: Record<string, { titel: string; recht: Aktion; symbol: Symbolname 
   klassenbuch: { titel: 'Klassenbuch', recht: 'klassenbuch.lesen', symbol: 'klassenbuch' },
   noten: { titel: 'Noten', recht: 'noten.lesen', symbol: 'noten' },
   schueler: { titel: 'Schüler', recht: 'schueler.aendern', symbol: 'person' },
+  zugaenge: { titel: 'Zugänge', recht: 'zugaenge.lesen', symbol: 'schluessel' },
   stammdaten: { titel: 'Stammdaten', recht: 'lehrkraefte.lesen', symbol: 'stammdaten' },
   abrechnung: { titel: 'Abrechnung', recht: 'abrechnung.lesen', symbol: 'abrechnung' },
 }
@@ -138,6 +140,7 @@ export default function App({ abmelden }: { abmelden?: () => void }) {
           {schule && rechte && aktuelleSeite === 'abrechnung' && <Abrechnung schule={schule} />}
           {schule && rechte && aktuelleSeite === 'noten' && <Noten schule={schule} rechte={rechte} />}
           {schule && rechte && aktuelleSeite === 'schueler' && <SchuelerVerwaltung schule={schule} />}
+          {schule && rechte && aktuelleSeite === 'zugaenge' && <Zugaenge schule={schule} rechte={rechte} />}
         </main>
       </div>
     </div>
