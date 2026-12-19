@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { api, bestaetigt, type Klasse, type Schueler, type Schule } from '../api'
+import { Karte, Leer, Meldung, Seitenkopf } from '../design/Bausteine'
 import { useDaten } from './useDaten'
 
 /** Schülerinnen und Schüler pflegen (Schuladmin, Sekretariat). Später auch per Import aus Untis/CSV (#105). */
@@ -38,8 +39,7 @@ export default function SchuelerVerwaltung({ schule }: { schule: Schule }) {
 
   return (
     <section>
-      <h2>Schülerinnen und Schüler</h2>
-      <div className="werkzeuge">
+      <Seitenkopf vorzeile="Stammdaten" titel="Schülerinnen und Schüler">
         <select aria-label="Klasse" value={aktiveKlasse ?? ''} onChange={(e) => setKlasseId(Number(e.target.value))}>
           {klassen.daten.map((k) => (
             <option key={k.id} value={k.id}>
@@ -47,16 +47,20 @@ export default function SchuelerVerwaltung({ schule }: { schule: Schule }) {
             </option>
           ))}
         </select>
-      </div>
+      </Seitenkopf>
       {aktiveKlasse && (
-        <form className="zeile" onSubmit={anlegen}>
+        <Karte titel="Schüler hinzufügen">
+        <form className="formular-zeile" onSubmit={anlegen}>
           <input name="vorname" placeholder="Vorname" aria-label="Vorname" required maxLength={100} />
           <input name="nachname" placeholder="Nachname" aria-label="Nachname" required maxLength={100} />
           <input name="kennung" placeholder="Kennung (optional)" aria-label="Kennung" maxLength={50} />
           <button className="primaer">Hinzufügen</button>
         </form>
+        </Karte>
       )}
-      {fehler && <p className="fehler">{fehler}</p>}
+      {fehler && <Meldung ton="fehler">{fehler}</Meldung>}
+      <Karte titel="Klassenliste" buendig>
+      <div className="tabelle-rahmen">
       <table>
         <thead>
           <tr>
@@ -74,7 +78,7 @@ export default function SchuelerVerwaltung({ schule }: { schule: Schule }) {
               <td>{s.kennung}</td>
               <td>
                 <button
-                  className="klein"
+                  className="klein leise"
                   onClick={() =>
                     bestaetigt(`${s.vorname} ${s.nachname} wirklich entfernen?`) && void ausfuehren(() => api.delete(`${basis}/schueler/${s.id}`))
                   }
@@ -86,6 +90,9 @@ export default function SchuelerVerwaltung({ schule }: { schule: Schule }) {
           ))}
         </tbody>
       </table>
+      </div>
+      {schueler.daten.length === 0 && <Leer>In dieser Klasse sind noch keine Schüler angelegt.</Leer>}
+      </Karte>
     </section>
   )
 }

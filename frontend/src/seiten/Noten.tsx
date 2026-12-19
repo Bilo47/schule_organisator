@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { api, bestaetigt, heute, NOTENARTEN, type Klasse, type Note, type Schueler, type Schule, type Unterricht } from '../api'
+import { Chip, Fachpunkt, Karte, Leer, Meldung, Seitenkopf } from '../design/Bausteine'
 import type { Rechte } from '../rechte'
 import { useDaten } from './useDaten'
 
@@ -49,9 +50,7 @@ export default function Noten({ schule, rechte }: { schule: Schule; rechte: Rech
 
   return (
     <section>
-      <h2>Noten</h2>
-      <p className="hinweis">Schülerinnen und Schüler sehen eine Note erst, wenn sie freigegeben ist.</p>
-      <div className="werkzeuge">
+      <Seitenkopf vorzeile="Schüler sehen eine Note erst nach der Freigabe" titel="Noten">
         <select aria-label="Klasse" value={aktiveKlasse ?? ''} onChange={(e) => setKlasseId(Number(e.target.value))}>
           {klassenListe.map((k) => (
             <option key={k.id} value={k.id}>
@@ -59,9 +58,10 @@ export default function Noten({ schule, rechte }: { schule: Schule; rechte: Rech
             </option>
           ))}
         </select>
-      </div>
+      </Seitenkopf>
       {darfAendern && meineFaecher.length > 0 && (
-        <form className="zeile" onSubmit={eintragen}>
+        <Karte titel="Note eintragen">
+        <form className="formular-zeile" onSubmit={eintragen}>
           <select name="schueler_id" aria-label="Schüler" required>
             {schueler.daten.map((s) => (
               <option key={s.id} value={s.id}>
@@ -91,12 +91,15 @@ export default function Noten({ schule, rechte }: { schule: Schule; rechte: Rech
           </label>
           <button className="primaer">Eintragen</button>
         </form>
+        </Karte>
       )}
       {darfAendern && meineFaecher.length === 0 && aktiveKlasse && (
-        <p className="hinweis">Sie unterrichten diese Klasse laut Stundentafel nicht und können hier keine Noten eintragen.</p>
+        <Meldung ton="info">Sie unterrichten diese Klasse laut Stundentafel nicht und können hier keine Noten eintragen.</Meldung>
       )}
-      {fehler && <p className="fehler">{fehler}</p>}
-      {noten.fehler && <p className="fehler">{noten.fehler}</p>}
+      {fehler && <Meldung ton="fehler">{fehler}</Meldung>}
+      {noten.fehler && <Meldung ton="fehler">{noten.fehler}</Meldung>}
+      <Karte titel="Eingetragene Noten" buendig>
+      <div className="tabelle-rahmen">
       <table>
         <thead>
           <tr>
@@ -118,24 +121,33 @@ export default function Noten({ schule, rechte }: { schule: Schule; rechte: Rech
                 <td>
                   {n.schueler.nachname}, {n.schueler.vorname}
                 </td>
-                <td>{n.fach.kuerzel}</td>
                 <td>
-                  {n.bezeichnung} <span className="hinweis">({NOTENARTEN[n.art] ?? n.art})</span>
+                  <Fachpunkt fach={n.fach} />
+                  {n.fach.kuerzel}
+                </td>
+                <td>
+                  {n.bezeichnung} <span className="nebentext">({NOTENARTEN[n.art] ?? n.art})</span>
                 </td>
                 <td>{n.note}</td>
-                <td>{n.freigegeben_am ? `freigegeben am ${new Date(n.freigegeben_am).toLocaleDateString('de-DE')}` : 'nicht freigegeben'}</td>
+                <td>
+                  {n.freigegeben_am ? (
+                    <Chip ton="erfolg">freigegeben am {new Date(n.freigegeben_am).toLocaleDateString('de-DE')}</Chip>
+                  ) : (
+                    <Chip>nicht freigegeben</Chip>
+                  )}
+                </td>
                 {darfAendern && (
                   <td>
                     {eigene && (
                       <>
                         <button
-                          className="klein"
+                          className="klein leise"
                           onClick={() => void ausfuehren(() => api.put(`${basis}/noten/${n.id}`, { freigegeben: !n.freigegeben_am }))}
                         >
                           {n.freigegeben_am ? 'Freigabe zurücknehmen' : 'Freigeben'}
                         </button>{' '}
                         <button
-                          className="klein"
+                          className="klein leise"
                           onClick={() => bestaetigt('Diese Note wirklich löschen?') && void ausfuehren(() => api.delete(`${basis}/noten/${n.id}`))}
                         >
                           Löschen
@@ -149,7 +161,9 @@ export default function Noten({ schule, rechte }: { schule: Schule; rechte: Rech
           })}
         </tbody>
       </table>
-      {noten.daten.length === 0 && <p className="hinweis">Noch keine Noten eingetragen.</p>}
+      </div>
+      {noten.daten.length === 0 && <Leer>Noch keine Noten eingetragen.</Leer>}
+      </Karte>
     </section>
   )
 }

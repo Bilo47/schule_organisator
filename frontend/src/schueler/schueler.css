@@ -1,249 +1,355 @@
-/* Schüler-App: bewusst schlicht und eigenständig (alle Klassen mit "sa-" bzw. unter .schueler-app),
-   damit sie später ohne Konflikte auf die gemeinsamen Design-Bausteine umgestellt werden kann. */
-.schueler-app {
-  --sa-akzent: #2563eb;
-  --sa-rot: #b91c1c;
-  --sa-rot-hell: color-mix(in srgb, #dc2626 12%, transparent);
-  --sa-orange-hell: color-mix(in srgb, #d97706 14%, transparent);
-  --sa-gruen: #15803d;
-  --sa-rand: color-mix(in srgb, currentColor 18%, transparent);
-  max-width: 40rem;
+/* Schüler-App im Design der Mockup-Screens „Schüler-App“: Handy zuerst, Leiste unten.
+   Farben, Abstände und Schriften kommen aus design/tokens.css, Bausteine aus design/Bausteine.tsx. */
+
+.sa {
+  max-width: 480px;
   margin: 0 auto;
   min-height: 100vh;
+  padding: var(--a5) 18px 104px;
+  background: var(--flaeche);
 }
 
-.schueler-app .sa-kopf {
+.sa-kopf {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  gap: 1rem;
-  padding: 1rem;
+  gap: var(--a3);
+  margin-bottom: var(--a4);
 }
 
-.schueler-app h1 {
+.sa-kopf-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.sa-kopf h1 {
+  margin: 2px 0;
+  font-size: 26px;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+.sa-vorzeile {
   margin: 0;
-  font-size: 1.3rem;
+  font-size: 13px;
+  color: var(--text-grau);
 }
 
-.schueler-app .sa-wer {
+.sa-kopf .avatar {
+  width: 42px;
+  height: 42px;
+}
+
+.sa-inhalt {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.sa-inhalt .karte {
   margin: 0;
-  opacity: 0.75;
-  font-size: 0.9rem;
 }
 
-.schueler-app .sa-reiter {
-  position: sticky;
-  top: 0;
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 0.25rem;
-  padding: 0.5rem 1rem;
-  border-bottom: 1px solid var(--sa-rand);
-  background: Canvas;
-  z-index: 1;
+.sa-titel {
+  font-size: 18px;
 }
 
-.schueler-app .sa-reiter button[aria-current='page'] {
-  background: var(--sa-akzent);
-  border-color: var(--sa-akzent);
-  color: white;
+/* Dunkle Karte "Erste Stunde" */
+.sa-als-naechstes {
+  background: var(--tinte);
+  color: var(--weiss);
+  border-radius: 18px;
+  padding: var(--a4) 18px;
+}
+
+.sa-als-naechstes-vorzeile {
+  font-size: 12px;
   font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #aeb8ff;
 }
 
-.schueler-app .sa-inhalt {
-  padding: 0.5rem 1rem 2rem;
+.sa-als-naechstes-fach {
+  font: 600 24px var(--schrift-titel);
+  margin: 6px 0 4px;
 }
 
-.schueler-app h2 {
-  font-size: 1.1rem;
-  margin: 1rem 0 0.5rem;
+.sa-als-naechstes-zeile {
+  font-size: 14px;
+  color: #c9d0e0;
 }
 
-.schueler-app h3 {
-  font-size: 1rem;
-  margin: 1.25rem 0 0.5rem;
+/* Hinweis auf Änderungen des Tages */
+.sa-aenderung {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  background: var(--dringend-flaeche);
+  border: 1px solid #ffd5c2;
+  border-radius: 14px;
+  padding: 10px var(--a3);
+  font-size: 13px;
+  line-height: 1.4;
 }
 
-.schueler-app .sa-liste {
+.sa-aenderung > svg {
+  flex: none;
+  color: var(--dringend-text);
+  margin-top: 1px;
+}
+
+/* Tagesliste */
+.sa-liste {
   list-style: none;
   margin: 0;
   padding: 0;
-  display: grid;
-  gap: 0.4rem;
-}
-
-.schueler-app .sa-stunde {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.6rem 0.75rem;
-  border: 1px solid var(--sa-rand);
-  border-radius: 10px;
-}
-
-.schueler-app .sa-nr {
-  font-weight: 700;
-  min-width: 1.6rem;
-}
-
-.schueler-app .sa-fach {
   display: flex;
   flex-direction: column;
-  flex: 1;
+  gap: 6px;
 }
 
-.schueler-app small {
-  display: block;
-  opacity: 0.75;
-  font-size: 0.8rem;
-}
-
-.schueler-app .sa-marke {
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: var(--sa-rot);
-  text-align: right;
-}
-
-.schueler-app .sa-marke.sa-ok {
-  color: var(--sa-gruen);
-}
-
-.schueler-app .sa-vertretung {
-  background: var(--sa-orange-hell);
-}
-
-.schueler-app .sa-ausfall {
-  background: var(--sa-rot-hell);
-}
-
-.schueler-app li.sa-ausfall .sa-fach strong {
-  text-decoration: line-through;
-}
-
-.schueler-app .sa-wochenwahl {
+.sa-stunde {
   display: flex;
-  gap: 0.25rem;
-  margin: 0.5rem 0;
+  align-items: center;
+  gap: 10px;
+  background: var(--weiss);
+  border-radius: var(--ecke-feld);
+  padding: var(--a2) var(--a3);
+  min-height: 52px;
 }
 
-.schueler-app .sa-wochenwahl button[aria-pressed='true'] {
-  border-color: var(--sa-akzent);
-  color: var(--sa-akzent);
+.sa-stunde-vertretung {
+  box-shadow: inset 0 0 0 2px var(--koralle);
+}
+
+.sa-stunde-ausfall {
+  background: #f8f9fb;
+}
+
+.sa-stunde-ausfall .sa-stunde-fach > span:first-child {
+  text-decoration: line-through;
+  color: var(--text-grau);
+}
+
+.sa-nr {
+  width: 16px;
+  font-size: 14px;
+}
+
+.sa-balken {
+  flex: none;
+  width: 5px;
+  height: 30px;
+  border-radius: 3px;
+}
+
+.sa-stunde-text {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.sa-stunde-fach {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
   font-weight: 600;
 }
 
-.schueler-app .sa-woche-rahmen {
+.sa-stunde-zeile {
+  font-size: 12px;
+  color: var(--text-grau);
+}
+
+.sa-stunde-vertretung .sa-stunde-zeile {
+  color: var(--dringend-text);
+  font-weight: 600;
+}
+
+.karte .sa-liste .sa-stunde {
+  background: var(--flaeche);
+}
+
+/* Woche */
+.sa-woche-rahmen {
   overflow-x: auto;
+  background: var(--weiss);
+  border-radius: var(--ecke-karte);
+  padding: var(--a2);
 }
 
-.schueler-app table.sa-woche {
-  border-collapse: collapse;
+table.sa-woche {
+  border-collapse: separate;
+  border-spacing: 3px;
   width: 100%;
-  font-size: 0.85rem;
   table-layout: fixed;
+  min-width: 340px;
 }
 
-.schueler-app table.sa-woche th,
-.schueler-app table.sa-woche td {
-  border: 1px solid var(--sa-rand);
-  padding: 0.3rem;
+table.sa-woche th {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-grau);
   text-align: center;
+  padding: 2px;
+}
+
+table.sa-woche th small {
+  display: block;
+  font-weight: 400;
+}
+
+table.sa-woche thead th:first-child,
+table.sa-woche tbody th {
+  width: 22px;
+}
+
+table.sa-woche td {
+  padding: 0;
   vertical-align: top;
 }
 
-.schueler-app table.sa-woche th:first-child {
-  width: 2.5rem;
+table.sa-woche .stundenzelle {
+  min-height: 52px;
+  padding: 6px;
 }
 
-.schueler-app .sa-legende {
-  font-size: 0.8rem;
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
+table.sa-woche .stundenzelle-titel {
+  font-size: 13px;
 }
 
-.schueler-app .sa-punkt {
-  display: inline-block;
-  width: 0.8rem;
-  height: 0.8rem;
-  border-radius: 3px;
-  border: 1px solid var(--sa-rand);
+table.sa-woche .stundenzelle-zeile {
+  font-size: 11px;
+  overflow-wrap: anywhere;
 }
 
-.schueler-app .sa-zahlen {
+.sa-zelle-ausfall .stundenzelle {
+  opacity: 0.55;
+}
+
+.sa-zelle-ausfall .stundenzelle-titel {
+  text-decoration: line-through;
+}
+
+/* Fehlzeiten und Noten */
+.sa-kennzahlen {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 0.5rem;
-  margin-bottom: 1rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--a2);
 }
 
-.schueler-app .sa-zahlen div {
-  border: 1px solid var(--sa-rand);
-  border-radius: 10px;
-  padding: 0.6rem;
-  text-align: center;
+.sa-kennzahlen .kennzahl {
+  padding: var(--a3);
 }
 
-.schueler-app .sa-zahlen strong {
-  display: block;
-  font-size: 1.5rem;
+.sa-kennzahlen .kennzahl-wert {
+  font-size: 24px;
 }
 
-.schueler-app .sa-zahlen span {
-  font-size: 0.8rem;
-  opacity: 0.8;
-}
-
-.schueler-app .sa-zahlen .sa-offen strong {
-  color: var(--sa-rot);
-}
-
-.schueler-app .sa-fachkarte {
-  border: 1px solid var(--sa-rand);
-  border-radius: 10px;
-  padding: 0.25rem 0.75rem 0.5rem;
-  margin-bottom: 0.6rem;
-}
-
-.schueler-app .sa-fachkarte h3 {
-  display: flex;
-  justify-content: space-between;
-  margin: 0.5rem 0;
-}
-
-.schueler-app .sa-schnitt {
-  font-weight: 400;
-  font-size: 0.85rem;
-  opacity: 0.8;
-}
-
-.schueler-app .sa-fachkarte ul {
+.sa-zeilen {
   list-style: none;
   margin: 0;
   padding: 0;
 }
 
-.schueler-app .sa-fachkarte li {
+.sa-zeilen li {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 0.35rem 0;
-  border-top: 1px solid var(--sa-rand);
+  gap: var(--a3);
+  padding: 10px 0;
+  border-top: 1px solid var(--rand-hell);
+  font-size: 14px;
 }
 
-.schueler-app .sa-note {
-  font-size: 1.3rem;
+.sa-zeilen li:first-child {
+  border-top: 0;
+}
+
+.sa-zeilen small {
+  display: block;
+  font-size: 12px;
+  color: var(--text-grau);
+}
+
+.sa-schnitt {
+  font-size: 13px;
+  color: var(--text-grau);
+}
+
+.sa-note {
+  font: 600 22px var(--schrift-titel);
   min-width: 2rem;
   text-align: center;
 }
 
-.schueler-app .sa-leer,
-.schueler-app .sa-hinweis {
-  opacity: 0.75;
-  font-size: 0.9rem;
+/* Leiste unten */
+.sa-leiste {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  justify-content: center;
+  background: var(--weiss);
+  border-top: 1px solid var(--rand);
+  padding: 0 var(--a2) 12px;
+  z-index: 10;
 }
 
-.schueler-app .sa-fehler {
-  color: var(--sa-rot);
+.sa-leiste button {
+  flex: 1;
+  max-width: 120px;
+  flex-direction: column;
+  gap: 3px;
+  min-height: 60px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--text-grau);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.sa-leiste button:hover {
+  background: transparent;
+  color: var(--tinte);
+}
+
+.sa-leiste button[aria-current='page'] {
+  color: var(--primaer);
+  font-weight: 700;
+}
+
+.sa-kennzahlen .kennzahl-dringend .kennzahl-wert {
+  color: var(--dringend-text);
+}
+
+table.sa-woche th,
+table.sa-woche td {
+  border: 0;
+  background: transparent;
+}
+
+/* Wie im Mockup: Zahl oben, Bezeichnung darunter */
+.sa-kennzahlen .kennzahl {
+  display: flex;
+  flex-direction: column;
+}
+
+.sa-kennzahlen .kennzahl-wert {
+  order: -1;
+  margin: 0;
+}
+
+.sa-kennzahlen .kennzahl-bezeichnung {
+  font-size: 12px;
+  line-height: 1.3;
+}
+
+.sa-inhalt .nebentext {
+  margin: 0;
 }

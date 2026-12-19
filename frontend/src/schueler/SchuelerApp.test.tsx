@@ -47,8 +47,8 @@ describe('Schüler-App', () => {
     const fetchMock = apiMock({ '/status': { version: '0.1.0' }, '/me': lara, '/schulen': [{ id: 1, name: 'Demo', tage_pro_woche: 5, stunden_pro_tag: 8 }], ...meRouten })
     vi.stubGlobal('fetch', fetchMock)
     render(<App />)
-    expect(await screen.findByRole('heading', { name: 'Mein Schultag' })).toBeInTheDocument()
-    expect(await screen.findByText('Lara Brandt · Klasse FI24a')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Hallo Lara' })).toBeInTheDocument()
+    expect(await screen.findByText('Klasse FI24a · Demo-Schule')).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Schul-Organisator' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Klassenbuch' })).not.toBeInTheDocument()
     // Die Schüler-App ruft nur /api/me/... auf, keine Schul-Routen.
@@ -59,11 +59,14 @@ describe('Schüler-App', () => {
   it('zeigt heute Vertretung und Ausfall markiert und spätere Änderungen', async () => {
     vi.stubGlobal('fetch', apiMock(meRouten))
     render(<SchuelerApp jetzt={montag} />)
-    expect(await screen.findByRole('heading', { name: /Heute, Montag, 14. Dezember/ })).toBeInTheDocument()
-    const liste = screen.getAllByRole('list')[0]
+    expect(await screen.findByRole('heading', { name: 'Heute' })).toBeInTheDocument()
+    expect(screen.getByText('Montag, 14. Dezember')).toBeInTheDocument()
+    const liste = screen.getByRole('list', { name: 'Stunden' })
     expect(within(liste).getByText('Vertretung: Neumann (NEU)')).toBeInTheDocument()
     expect(within(liste).getByText('Entfällt')).toBeInTheDocument()
-    expect(screen.getByText('Englisch')).toBeInTheDocument()
+    expect(screen.getByText(/Änderungen heute:/)).toBeInTheDocument()
+    const weitere = screen.getByRole('list', { name: 'Weitere Änderungen' })
+    expect(within(weitere).getByText('Englisch')).toBeInTheDocument()
   })
 
   it('zeigt die Woche als Raster', async () => {
@@ -79,6 +82,7 @@ describe('Schüler-App', () => {
     render(<SchuelerApp jetzt={montag} />)
     fireEvent.click(await screen.findByRole('button', { name: 'Fehlzeiten' }))
     expect(await screen.findByText('noch nicht entschuldigt')).toBeInTheDocument()
+    expect(screen.getByText('entschuldigt', { selector: '.chip' })).toBeInTheDocument()
     expect(screen.getByText('offen')).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'Noten' }))

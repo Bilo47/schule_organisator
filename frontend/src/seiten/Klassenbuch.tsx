@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { api, heute, type Fach, type Klasse, type KlassenbuchEintrag, type Schueler, type Schule } from '../api'
 import type { Rechte } from '../rechte'
+import { Fachpunkt, Karte, Leer, Meldung, Seitenkopf } from '../design/Bausteine'
 import { useDaten } from './useDaten'
 
 export default function Klassenbuch({ schule, rechte }: { schule: Schule; rechte: Rechte }) {
@@ -48,8 +49,7 @@ export default function Klassenbuch({ schule, rechte }: { schule: Schule; rechte
 
   return (
     <section>
-      <h2>Digitales Klassenbuch</h2>
-      <div className="werkzeuge">
+      <Seitenkopf vorzeile="Digitales Klassenbuch" titel="Klassenbuch">
         <select aria-label="Klasse" value={aktiveKlasse ?? ''} onChange={(e) => setKlasseId(Number(e.target.value))}>
           {klassen.daten.map((k) => (
             <option key={k.id} value={k.id}>
@@ -57,9 +57,10 @@ export default function Klassenbuch({ schule, rechte }: { schule: Schule; rechte
             </option>
           ))}
         </select>
-      </div>
+      </Seitenkopf>
       {rechte.darf('klassenbuch.aendern') && (
-      <form className="zeile" onSubmit={speichern}>
+      <Karte titel="Stunde eintragen">
+      <form className="formular-zeile" onSubmit={speichern}>
         <input name="datum" type="date" defaultValue={heute()} aria-label="Datum" required />
         <input name="stunde" type="number" min={1} max={schule.stunden_pro_tag} defaultValue={1} aria-label="Stunde" required />
         <select name="fach_id" aria-label="Fach">
@@ -74,7 +75,7 @@ export default function Klassenbuch({ schule, rechte }: { schule: Schule; rechte
         <input name="hausaufgaben" placeholder="Hausaufgaben" aria-label="Hausaufgaben" />
         <fieldset className="fehlende">
           <legend>Fehlende (kein Grund eintragen)</legend>
-          {schueler.daten.length === 0 && <span className="hinweis">Keine Schüler in dieser Klasse angelegt.</span>}
+          {schueler.daten.length === 0 && <span className="nebentext">Keine Schüler in dieser Klasse angelegt.</span>}
           {schueler.daten.map((s) => (
             <label key={s.id}>
               <input type="checkbox" name="fehlende_schueler" value={s.id} /> {s.vorname} {s.nachname}
@@ -83,8 +84,11 @@ export default function Klassenbuch({ schule, rechte }: { schule: Schule; rechte
         </fieldset>
         <button className="primaer">Eintragen</button>
       </form>
+      </Karte>
       )}
-      {fehler && <p className="fehler">{fehler}</p>}
+      {fehler && <Meldung ton="fehler">{fehler}</Meldung>}
+      <Karte titel="Einträge" buendig>
+      <div className="tabelle-rahmen">
       <table>
         <thead>
           <tr>
@@ -101,7 +105,10 @@ export default function Klassenbuch({ schule, rechte }: { schule: Schule; rechte
             <tr key={e.id}>
               <td>{new Date(e.datum).toLocaleDateString('de-DE')}</td>
               <td>{e.stunde}</td>
-              <td>{e.fach?.kuerzel}</td>
+              <td>
+                {e.fach && <Fachpunkt fach={e.fach} />}
+                {e.fach?.kuerzel}
+              </td>
               <td>{e.thema}</td>
               <td>{e.hausaufgaben}</td>
               <td>
@@ -109,12 +116,12 @@ export default function Klassenbuch({ schule, rechte }: { schule: Schule; rechte
                   <div key={f.id}>
                     {f.schueler.vorname} {f.schueler.nachname}{' '}
                     {darfEntschuldigen ? (
-                      <label className="hinweis">
+                      <label className="nebentext">
                         <input type="checkbox" checked={f.entschuldigt} onChange={(ev) => void entschuldigen(f.id, ev.target.checked)} />{' '}
                         entschuldigt
                       </label>
                     ) : (
-                      f.entschuldigt && <span className="hinweis">(entschuldigt)</span>
+                      f.entschuldigt && <span className="nebentext">(entschuldigt)</span>
                     )}
                   </div>
                 ))}
@@ -123,6 +130,9 @@ export default function Klassenbuch({ schule, rechte }: { schule: Schule; rechte
           ))}
         </tbody>
       </table>
+      </div>
+      {eintraege.daten.length === 0 && <Leer>Noch keine Einträge für diese Klasse.</Leer>}
+      </Karte>
     </section>
   )
 }

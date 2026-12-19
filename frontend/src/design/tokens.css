@@ -1,0 +1,81 @@
+/*
+ * Design-Grundlagen (freigegebenes Design-Mockup, Dezember 2026).
+ * Alle Oberflächen (Verwaltung, Lehrkraft, Schüler-App, Betriebsportal) nutzen nur diese Variablen,
+ * damit Farben und Abstände an einer Stelle geändert werden können.
+ */
+:root {
+  /* Schrift: Inter für Text, Space Grotesk für Titel und Kennzahlen. Selbst gehostet (kein Google-Server, DSGVO). */
+  --schrift-text: 'Inter Variable', Inter, system-ui, 'Segoe UI', Roboto, sans-serif;
+  --schrift-titel: 'Space Grotesk', 'Inter Variable', system-ui, sans-serif;
+
+  /* Grundfarben */
+  --tinte: #141b2d; /* Text, dunkle Flächen */
+  --text: #1b2233;
+  --text-mittel: #3b4458;
+  --text-grau: #5b6478; /* Nebentext */
+  --flaeche: #f4f5f8; /* Seitenfläche */
+  --weiss: #ffffff;
+  --rand: #e6e8ee;
+  --rand-hell: #eef0f4;
+  --rand-feld: #d5d9e3;
+
+  /* Blau (Primär): Buttons, Links, Auswahl */
+  --primaer: #2f3fc8;
+  --primaer-dunkel: #1f2a99;
+  --primaer-hell: #eef0fb;
+  --primaer-chip: #e3e6fb;
+
+  /* Koralle (Hinweis): als Rand #FF7A4D, als Fläche mit weißem Text #C2410C */
+  --koralle: #ff7a4d;
+  --dringend: #c2410c;
+  --dringend-text: #b23a12;
+  --dringend-hell: #ffe9df;
+  --dringend-flaeche: #fff4ef;
+
+  /* Grün (Erfolg) und Gelb (Warnung) */
+  --erfolg: #18794e;
+  --erfolg-hell: #e3f5eb;
+  --warnung: #6b5200;
+  --warnung-rand: #f0d78a;
+  --warnung-hell: #fff8e1;
+  --neutral-hell: #eef0f4;
+
+  /* Abstände 4 · 8 · 12 · 16 · 24 · 32 px */
+  --a1: 4px;
+  --a2: 8px;
+  --a3: 12px;
+  --a4: 16px;
+  --a5: 24px;
+  --a6: 32px;
+
+  /* Ecken: 10 Felder und Buttons, 16 Karten, rund für Chips */
+  --ecke-feld: 10px;
+  --ecke-karte: 16px;
+  --ecke-rund: 999px;
+
+  /* Klickflächen mindestens 44 px hoch */
+  --klickhoehe: 44px;
+
+  --schatten: 0 1px 2px rgb(20 27 45 / 0.04);
+  --seitenleiste: 248px;
+
+  /* Rollenfarben (Kennzeichnung oben rechts) */
+  --rolle-verwaltung: #2f3fc8;
+  --rolle-verwaltung-hell: #eef0fb;
+  --rolle-verwaltung-text: #1f2a99;
+  --rolle-planer: #7b6cf0;
+  --rolle-planer-hell: #eeebff;
+  --rolle-planer-text: #3e2fa8;
+  --rolle-lehrkraft: #3faf77;
+  --rolle-lehrkraft-hell: #e3f5eb;
+  --rolle-lehrkraft-text: #18794e;
+  --rolle-schueler: #f08a4b;
+  --rolle-schueler-hell: #ffe6d6;
+  --rolle-schueler-text: #7a3410;
+  --rolle-betrieb: #e2b100;
+  --rolle-betrieb-hell: #fff1c2;
+  --rolle-betrieb-text: #6b5200;
+  --rolle-gast: #7a8a9e;
+  --rolle-gast-hell: #eef0f4;
+  --rolle-gast-text: #3b4458;
+}
