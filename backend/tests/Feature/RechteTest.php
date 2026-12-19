@@ -144,7 +144,7 @@ class RechteTest extends TestCase
     public function test_schueler_api_nur_fuer_schueler(): void
     {
         $meRouten = collect(Route::getRoutes()->getRoutes())->map->uri()->filter(fn ($u) => str_starts_with($u, 'api/me/'))->values();
-        $this->assertCount(4, $meRouten);
+        $this->assertCount(5, $meRouten);
 
         // Alle anderen Rollen (und ein Schülerzugang ohne verknüpften Schüler) bekommen 403.
         foreach (config('rechte.rollen') as $rolle) {

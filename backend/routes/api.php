@@ -33,6 +33,7 @@ Route::middleware('anmeldung')->group(function () {
         Route::get('vertretungen', [SchuelerAppController::class, 'vertretungen'])->name('vertretungen');
         Route::get('fehlzeiten', [SchuelerAppController::class, 'fehlzeiten'])->name('fehlzeiten');
         Route::get('noten', [SchuelerAppController::class, 'noten'])->name('noten');
+        Route::get('hausaufgaben', [SchuelerAppController::class, 'hausaufgaben'])->name('hausaufgaben');
     });
 
     // Liste der eigenen Schulen; anlegen dürfen nur Betreiber (Prüfung im Controller).

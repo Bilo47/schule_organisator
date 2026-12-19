@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Fehlzeit;
+use App\Models\KlassenbuchEintrag;
 use App\Models\Note;
 use App\Models\Planstunde;
 use App\Models\Schueler;
@@ -105,6 +106,27 @@ class SchuelerAppController extends Controller
                 'entschuldigt' => $f->entschuldigt,
             ])->values(),
         ];
+    }
+
+    /** Hausaufgaben der eigenen Klasse aus dem Klassenbuch, aus den letzten 14 Tagen. */
+    public function hausaufgaben(Request $request)
+    {
+        $ich = $this->ich($request);
+
+        return $ich->schule->klassenbuchEintraege()
+            ->where('klasse_id', $ich->klasse_id)
+            ->whereNotNull('hausaufgaben')->where('hausaufgaben', '!=', '')
+            ->whereDate('datum', '>=', today()->subDays(14))
+            ->with('fach:id,kuerzel,name')
+            ->orderByDesc('datum')->orderByDesc('stunde')
+            ->limit(20)
+            ->get()
+            ->map(fn (KlassenbuchEintrag $e) => [
+                'datum' => $e->datum->format('Y-m-d'),
+                'stunde' => $e->stunde,
+                'fach' => $e->fach ? ['kuerzel' => $e->fach->kuerzel, 'name' => $e->fach->name] : null,
+                'hausaufgaben' => $e->hausaufgaben,
+            ])->values();
     }
 
     /** Nur freigegebene Noten. */

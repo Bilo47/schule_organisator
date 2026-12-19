@@ -38,7 +38,8 @@ function apiMock(routen: Record<string, unknown>) {
   })
 }
 
-const meRouten = { '/me/stundenplan': plan, '/me/vertretungen': vertretungen, '/me/fehlzeiten': fehlzeiten, '/me/noten': noten }
+const hausaufgaben = [{ datum: '2026-12-11', stunde: 2, fach: { kuerzel: 'DE', name: 'Deutsch' }, hausaufgaben: 'S. 84, Aufgabe 2 und 3' }]
+const meRouten = { '/me/hausaufgaben': hausaufgaben, '/me/stundenplan': plan, '/me/vertretungen': vertretungen, '/me/fehlzeiten': fehlzeiten, '/me/noten': noten }
 
 describe('Schüler-App', () => {
   afterEach(() => vi.unstubAllGlobals())
@@ -67,6 +68,7 @@ describe('Schüler-App', () => {
     expect(screen.getByText(/Änderungen heute:/)).toBeInTheDocument()
     const weitere = screen.getByRole('list', { name: 'Weitere Änderungen' })
     expect(within(weitere).getByText('Englisch')).toBeInTheDocument()
+    expect(await screen.findByText(/S. 84, Aufgabe 2 und 3/)).toBeInTheDocument()
   })
 
   it('zeigt die Woche als Raster', async () => {

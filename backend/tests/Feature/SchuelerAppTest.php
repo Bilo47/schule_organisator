@@ -108,4 +108,21 @@ class SchuelerAppTest extends TestCase
         $this->als('schueler')->getJson("/api/schulen/{$this->schule->id}/schueler")->assertForbidden();
         $this->als('schueler')->getJson("/api/schulen/{$this->schule->id}/klassen")->assertForbidden();
     }
+
+    public function test_hausaufgaben_nur_eigene_klasse_und_aktuell(): void
+    {
+        $s = $this->schule;
+        $fi24a = $s->klassen()->where('name', 'FI24a')->first();
+        $fi24b = $s->klassen()->where('name', 'FI24b')->first();
+        $de = $s->faecher()->where('kuerzel', 'DE')->first();
+        foreach ([[$fi24a, today(), 'S. 84, Aufgabe 2'], [$fi24b, today(), 'Fremde Klasse'], [$fi24a, today()->subDays(30), 'Alt']] as [$klasse, $datum, $text]) {
+            $s->klassenbuchEintraege()->create(['klasse_id' => $klasse->id, 'datum' => $datum->format('Y-m-d'), 'stunde' => 8,
+                'fach_id' => $de->id, 'thema' => 'Gedichte', 'hausaufgaben' => $text]);
+        }
+
+        $this->als('schueler')->getJson('/api/me/hausaufgaben')->assertOk()
+            ->assertJsonCount(1)
+            ->assertJsonPath('0.hausaufgaben', 'S. 84, Aufgabe 2')
+            ->assertJsonPath('0.fach.name', 'Deutsch');
+    }
 }

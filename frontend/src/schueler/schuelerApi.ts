@@ -38,6 +38,13 @@ export type MeNote = {
   datum: string
 }
 
+export type MeHausaufgabe = {
+  datum: string
+  stunde: number
+  fach: { kuerzel: string; name: string } | null
+  hausaufgaben: string
+}
+
 export const NOTENARTEN: Record<MeNote['art'], string> = {
   klassenarbeit: 'Klassenarbeit',
   test: 'Test',

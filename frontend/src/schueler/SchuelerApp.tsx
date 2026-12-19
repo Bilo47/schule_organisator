@@ -17,6 +17,7 @@ import {
   WOCHENTAGE,
   wochentag,
   type MeFehlzeiten,
+  type MeHausaufgabe,
   type MeNote,
   type MeStunde,
   type MeStundenplan,
@@ -166,6 +167,7 @@ function Heute({ plan, tag, heute, vertretungen }: { plan: MeStundenplan; tag: D
           ))}
         </ul>
       )}
+      <Hausaufgaben />
       <Karte titel="Weitere Änderungen">
         {spaeter.length === 0 ? (
           <Leer>Keine weiteren Änderungen in den nächsten zwei Wochen.</Leer>
@@ -178,6 +180,29 @@ function Heute({ plan, tag, heute, vertretungen }: { plan: MeStundenplan; tag: D
         )}
       </Karte>
     </>
+  )
+}
+
+/** Hausaufgaben der letzten zwei Wochen aus dem Klassenbuch. */
+function Hausaufgaben() {
+  const { daten } = useDaten<MeHausaufgabe[]>('/me/hausaufgaben', [])
+  if (daten.length === 0) return null
+  return (
+    <Karte titel="Hausaufgaben">
+      <ul className="sa-zeilen" aria-label="Hausaufgaben">
+        {daten.map((h) => (
+          <li key={`${h.datum}-${h.stunde}`}>
+            <span>
+              {h.fach && <Fachpunkt fach={h.fach} />}
+              <b>{h.fach?.name ?? 'Ohne Fach'}</b>
+              <small>
+                {h.hausaufgaben} · aufgegeben am {datumKurz(h.datum)}
+              </small>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </Karte>
   )
 }
 
