@@ -25,8 +25,11 @@ class VertretungsPlaner
             ->values();
     }
 
-    /** Alle Stunden des aktiven Plans an diesem Datum, deren Lehrkraft fehlt, mit Vertretung und Vorschlägen. */
-    public function bedarf(Schule $schule, Carbon $datum): Collection
+    /**
+     * Alle Stunden des aktiven Plans an diesem Datum, deren Lehrkraft fehlt, mit Vertretung und Vorschlägen.
+     * Ohne Vorschläge (z. B. für die Übersicht) ist die Abfrage deutlich schneller.
+     */
+    public function bedarf(Schule $schule, Carbon $datum, bool $mitVorschlaegen = true): Collection
     {
         $plan = $schule->aktiverStundenplan;
         $tag = $datum->dayOfWeekIso;
@@ -47,7 +50,7 @@ class VertretungsPlaner
             ->map(fn (Planstunde $p) => [
                 'planstunde' => $p,
                 'vertretung' => $vertretungen->get($p->id),
-                'vorschlaege' => $vertretungen->has($p->id) ? [] : $this->vorschlaege($schule, $p, $datum, $abwesend),
+                'vorschlaege' => $vertretungen->has($p->id) || ! $mitVorschlaegen ? [] : $this->vorschlaege($schule, $p, $datum, $abwesend),
             ]);
     }
 

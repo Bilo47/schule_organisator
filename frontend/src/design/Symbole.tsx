@@ -15,6 +15,8 @@ const PFADE = {
   kreuz: 'M6 6l12 12M18 6 6 18',
   plus: 'M12 5v14M5 12h14',
   menue: 'M4 7h16M4 12h16M4 17h16',
+  haus: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z',
+  haken: 'M5 12.5l4.5 4.5L19 7.5',
   heute: 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',
   noten: 'M4 20V10M10 20V4M16 20v-7M22 20H2',
   person: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0',

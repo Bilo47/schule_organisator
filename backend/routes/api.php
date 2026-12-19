@@ -2,12 +2,14 @@
 
 use App\Http\Controllers\AbrechnungController;
 use App\Http\Controllers\AbwesenheitController;
+use App\Http\Controllers\BenachrichtigungController;
 use App\Http\Controllers\FachController;
 use App\Http\Controllers\FehlzeitController;
 use App\Http\Controllers\KlasseController;
 use App\Http\Controllers\KlassenbuchController;
 use App\Http\Controllers\LehrkraftController;
 use App\Http\Controllers\MeController;
+use App\Http\Controllers\MeinTagController;
 use App\Http\Controllers\NoteController;
 use App\Http\Controllers\RaumController;
 use App\Http\Controllers\SchuelerAppController;
@@ -16,6 +18,7 @@ use App\Http\Controllers\SchuelerImportController;
 use App\Http\Controllers\SchuleController;
 use App\Http\Controllers\StatusController;
 use App\Http\Controllers\StundenplanController;
+use App\Http\Controllers\UebersichtController;
 use App\Http\Controllers\UnterrichtController;
 use App\Http\Controllers\VertretungController;
 use App\Http\Controllers\ZugangController;
@@ -87,6 +90,13 @@ Route::middleware('anmeldung')->group(function () {
         Route::get('klassen/{klasse}/klassenbuch', [KlassenbuchController::class, 'index'])->middleware('recht:klassenbuch.lesen')->name('klassenbuch.index');
         Route::post('klassen/{klasse}/klassenbuch', [KlassenbuchController::class, 'store'])->middleware('recht:klassenbuch.aendern')->name('klassenbuch.store');
 
+        // Startseiten: Übersicht für die Verwaltung, "Mein Tag" für Lehrkräfte.
+        Route::get('uebersicht', UebersichtController::class)->middleware('recht:uebersicht.lesen')->name('uebersicht');
+        Route::get('mein-tag', MeinTagController::class)->middleware('recht:meintag.lesen')->name('mein-tag');
+
+        // In-App-Benachrichtigungen (Glocke): jede Person nur ihre eigenen.
+        Route::get('benachrichtigungen', [BenachrichtigungController::class, 'index'])->middleware('recht:benachrichtigungen.lesen')->name('benachrichtigungen.index');
+        Route::post('benachrichtigungen/gelesen', [BenachrichtigungController::class, 'gelesen'])->middleware('recht:benachrichtigungen.lesen')->name('benachrichtigungen.gelesen');
         Route::get('klassen/{klasse}/fehlzeiten', [FehlzeitController::class, 'index'])->middleware('recht:fehlzeiten.lesen')->name('fehlzeiten.index');
         Route::put('fehlzeiten/{fehlzeit}', [FehlzeitController::class, 'update'])->middleware('recht:fehlzeiten.aendern')->name('fehlzeiten.update');
 

@@ -386,6 +386,275 @@ main {
   margin: 0;
 }
 
+/* ---------- Startseiten: Übersicht und Mein Tag ---------- */
+
+@media (min-width: 1100px) {
+  .kennzahlen-vier {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.kennzahlen-klein {
+  grid-template-columns: repeat(auto-fit, minmax(170px, 220px));
+}
+
+.kennzahlen-klein .kennzahl {
+  padding: 12px 18px;
+}
+
+.kennzahlen-klein .kennzahl-wert {
+  font-size: 24px;
+}
+
+button.link {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--primaer);
+  font-weight: 600;
+}
+
+button.link:hover {
+  background: none;
+  text-decoration: underline;
+}
+
+.text-dringend {
+  color: var(--dringend-text);
+  font-weight: 600;
+}
+
+.versandliste {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--a3);
+  font-size: 14px;
+}
+
+.feld-zeile {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+}
+
+.abschnitt-titel {
+  margin: 0 0 var(--a3);
+  font: 600 18px var(--schrift-titel);
+}
+
+.spalten-mein-tag {
+  grid-template-columns: minmax(300px, 440px) minmax(0, 1fr);
+}
+
+.tagesliste {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.tagesstunde {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 20px 48px 4px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  min-height: 64px;
+  padding: 12px 16px;
+  border: 1px solid var(--rand);
+  border-radius: 14px;
+  background: var(--weiss);
+  color: var(--tinte);
+  text-align: left;
+  white-space: normal;
+}
+
+.tagesstunde[aria-pressed='true'] {
+  border-color: var(--primaer);
+  box-shadow: 0 0 0 1px var(--primaer);
+}
+
+.tagesstunde-jetzt,
+.tagesstunde-jetzt:hover {
+  background: var(--tinte);
+  border-color: var(--tinte);
+  color: var(--weiss);
+}
+
+.tagesstunde-jetzt .tagesstunde-text span,
+.tagesstunde-jetzt .tagesstunde-zeit {
+  color: #c9cfdc;
+}
+
+.tagesstunde-weg {
+  opacity: 0.7;
+}
+
+.tagesstunde-weg b {
+  text-decoration: line-through;
+}
+
+.tagesstunde-frei {
+  grid-template-columns: 20px 48px minmax(0, 1fr);
+  min-height: 44px;
+  border-style: dashed;
+  background: transparent;
+  color: var(--text-grau);
+}
+
+.tagesstunde-nr {
+  font: 600 18px var(--schrift-titel);
+}
+
+.tagesstunde-zeit {
+  font-size: 14px;
+  color: var(--text-grau);
+}
+
+.tagesstunde-balken {
+  align-self: stretch;
+  width: 4px;
+  border-radius: 2px;
+}
+
+.tagesstunde-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.tagesstunde-text b {
+  font-size: 16px;
+}
+
+.tagesstunde-text span {
+  font-size: 13px;
+  color: var(--text-grau);
+}
+
+.tagesstunde-erledigt {
+  display: inline-flex;
+  color: var(--erfolg);
+}
+
+.klassenbuch-titel {
+  margin: 2px 0 var(--a4);
+  font: 600 24px var(--schrift-titel);
+}
+
+.knopfzeile {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--a3);
+  padding-top: var(--a4);
+  border-top: 1px solid var(--rand-hell);
+}
+
+@media (max-width: 1100px) {
+  .spalten-mein-tag {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---------- Glocke (In-App-Benachrichtigungen) ---------- */
+
+.glocke {
+  position: relative;
+}
+
+.glocke-knopf {
+  position: relative;
+  background: var(--weiss);
+}
+
+.glocke-zahl {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: var(--ecke-rund);
+  background: var(--dringend);
+  color: var(--weiss);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+}
+
+.glocke-liste {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 8px);
+  right: 0;
+  width: min(380px, 90vw);
+  max-height: 70vh;
+  overflow: auto;
+  background: var(--weiss);
+  border: 1px solid var(--rand);
+  border-radius: var(--ecke-karte);
+  box-shadow: 0 12px 32px rgb(20 27 45 / 0.14);
+  color: var(--text);
+}
+
+.glocke-kopf {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--rand-hell);
+}
+
+.glocke-liste ul {
+  list-style: none;
+  margin: 0;
+  padding: 6px;
+}
+
+.glocke-eintrag {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 8px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 10px;
+  min-height: 0;
+  padding: 10px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  text-align: left;
+  white-space: normal;
+  font-weight: 400;
+}
+
+.glocke-eintrag b {
+  display: block;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.glocke-eintrag.ungelesen b {
+  font-weight: 700;
+}
+
+.glocke-punkt {
+  width: 8px;
+  height: 8px;
+  margin-top: 6px;
+  border-radius: 50%;
+}
+
+.glocke-eintrag.ungelesen .glocke-punkt {
+  background: var(--primaer);
+}
+
 fieldset.fehlende {
   display: flex;
   flex-wrap: wrap;
@@ -407,4 +676,77 @@ fieldset.fehlende legend {
 
 fieldset.fehlende input {
   min-height: auto;
+}
+
+/* Anwesenheit im Klassenbuch von „Mein Tag“: da (grün) oder fehlt (rot), ohne Grund. */
+.anwesenheit {
+  display: flex;
+  flex-direction: column;
+  gap: var(--a2);
+}
+
+.anwesenheit-kopf {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--a3);
+}
+
+.anwesenheit-kopf .legende {
+  display: flex;
+  gap: var(--a3);
+  font-size: 13px;
+  color: var(--text-grau);
+}
+
+.anwesenheit-kopf .legende span::before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 5px;
+  border-radius: 50%;
+  background: #3faf77;
+}
+
+.anwesenheit-kopf .legende .legende-fehlt::before {
+  background: #e5484d;
+}
+
+.anwesenheit-raster {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: var(--a2);
+}
+
+.anwesenheit-person {
+  justify-content: flex-start;
+  gap: 10px;
+  padding: 0 14px;
+  border-color: #cdebda;
+  background: #f4fbf7;
+  color: var(--tinte);
+  font-weight: 500;
+}
+
+.anwesenheit-person:hover {
+  background: #e8f6ee;
+  border-color: #a9dcbf;
+}
+
+.anwesenheit-person.fehlt,
+.anwesenheit-person.fehlt:hover {
+  border-color: #f6c6c8;
+  background: #fff1f1;
+}
+
+.anwesenheit-punkt {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #3faf77;
+}
+
+.fehlt .anwesenheit-punkt {
+  background: #e5484d;
 }
