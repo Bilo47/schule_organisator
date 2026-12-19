@@ -23,6 +23,10 @@ class StundenplanController extends Controller
                 'stundentafel' => 'Bitte zuerst Räume und die Stundentafel (Unterrichte) anlegen.',
             ]);
         }
+        // Pro Schule höchstens eine laufende Berechnung (#78).
+        if ($schule->stundenplaene()->whereIn('status', [Stundenplan::WARTET, Stundenplan::RECHNET])->exists()) {
+            throw ValidationException::withMessages(['status' => 'Für diese Schule wird gerade schon ein Plan berechnet.']);
+        }
         $plan = $schule->stundenplaene()->create(['status' => Stundenplan::WARTET]);
         StundenplanBerechnen::dispatch($plan);
 

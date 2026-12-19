@@ -24,6 +24,7 @@ class Schule extends Model
         'stundenplan' => 'stundenplaene',
         'abwesenheit' => 'abwesenheiten',
         'vertretung' => 'vertretungen',
+        'zugang' => 'zugaenge',
     ];
 
     /**
@@ -83,6 +84,11 @@ class Schule extends Model
     public function klassenbuchEintraege(): HasMany
     {
         return $this->hasMany(KlassenbuchEintrag::class);
+    }
+
+    public function zugaenge(): HasMany
+    {
+        return $this->hasMany(Zugang::class);
     }
 
     public function aktiverStundenplan(): HasOne

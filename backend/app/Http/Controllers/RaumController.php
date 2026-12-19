@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Raum;
+use App\Models\Raumart;
 use App\Models\Schule;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -28,6 +29,10 @@ class RaumController extends Controller
 
     public function destroy(Schule $schule, Raum $raum)
     {
+        $plan = $schule->aktiverStundenplan;
+        if ($plan && $plan->planstunden()->where('raum_id', $raum->id)->exists()) {
+            return response()->json(['message' => 'Der Raum wird im aktiven Stundenplan genutzt. Bitte erst einen neuen Plan ohne ihn erstellen.'], 422);
+        }
         $raum->delete();
 
         return response()->noContent();
@@ -36,7 +41,8 @@ class RaumController extends Controller
     private function pruefe(Request $request, Schule $schule, ?Raum $raum = null): array
     {
         return $request->validate([
-            'name' => ['required', 'string', 'max:50',
+            'raumart' => ['sometimes', Rule::in(Raumart::ALLE)],
+            'name' => ['required', 'string', 'max:50', 'regex:'.Eingabe::NAME,
                 Rule::unique('raeume')->where('schule_id', $schule->id)->ignore($raum)],
         ]);
     }

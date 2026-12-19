@@ -2,15 +2,21 @@
 
 namespace App\Http\Controllers;
 
+use App\Auth\Benutzer;
 use App\Models\Abwesenheit;
 use App\Models\Schule;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
+/**
+ * Abwesenheiten von Lehrkräften. Gespeichert wird nur der Zeitraum, nie ein Grund
+ * (Entscheidung 19.12.2026: keine Gesundheitsdaten).
+ */
 class AbwesenheitController extends Controller
 {
     public function index(Request $request, Schule $schule)
     {
+        $request->validate(['datum' => ['nullable', 'date_format:Y-m-d']]);
         $abfrage = $schule->abwesenheiten()->with('lehrkraft:id,kuerzel,vorname,nachname')->latest('von');
         if ($request->filled('datum')) {
             $abfrage->whereDate('von', '<=', $request->date('datum'))->whereDate('bis', '>=', $request->date('datum'));
@@ -19,21 +25,26 @@ class AbwesenheitController extends Controller
         return $abfrage->get();
     }
 
-    public function store(Request $request, Schule $schule)
+    public function store(Request $request, Schule $schule, Benutzer $benutzer)
     {
         $daten = $request->validate([
             'lehrkraft_id' => ['required', Rule::exists('lehrkraefte', 'id')->where('schule_id', $schule->id)],
-            'von' => ['required', 'date'],
-            'bis' => ['required', 'date', 'after_or_equal:von'],
-            'grund' => ['required', Rule::in(Abwesenheit::GRUENDE)],
-            'bemerkung' => ['nullable', 'string', 'max:255'],
+            'von' => ['required', 'date_format:Y-m-d'],
+            'bis' => ['required', 'date_format:Y-m-d', 'after_or_equal:von'],
         ]);
+        // Lehrkräfte ohne Verwaltungsrolle melden nur sich selbst ab.
+        if ($benutzer->istNurLehrkraft($schule) && (int) $daten['lehrkraft_id'] !== $benutzer->lehrkraftIdAn($schule)) {
+            return response()->json(['message' => 'Du kannst nur deine eigene Abwesenheit melden.'], 403);
+        }
 
         return response()->json($schule->abwesenheiten()->create($daten)->load('lehrkraft:id,kuerzel,vorname,nachname'), 201);
     }
 
-    public function destroy(Schule $schule, Abwesenheit $abwesenheit)
+    public function destroy(Schule $schule, Abwesenheit $abwesenheit, Benutzer $benutzer)
     {
+        if ($benutzer->istNurLehrkraft($schule) && $abwesenheit->lehrkraft_id !== $benutzer->lehrkraftIdAn($schule)) {
+            return response()->json(['message' => 'Du kannst nur deine eigene Abwesenheit löschen.'], 403);
+        }
         $abwesenheit->delete();
 
         return response()->noContent();

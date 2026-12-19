@@ -6,36 +6,68 @@ use App\Http\Controllers\FachController;
 use App\Http\Controllers\KlasseController;
 use App\Http\Controllers\KlassenbuchController;
 use App\Http\Controllers\LehrkraftController;
+use App\Http\Controllers\MeController;
 use App\Http\Controllers\RaumController;
 use App\Http\Controllers\SchuleController;
 use App\Http\Controllers\StatusController;
 use App\Http\Controllers\StundenplanController;
 use App\Http\Controllers\UnterrichtController;
 use App\Http\Controllers\VertretungController;
+use App\Http\Controllers\ZugangController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/status', StatusController::class);
+// Öffentlich: nur der Status, damit das Frontend die Erreichbarkeit prüfen kann.
+Route::get('/status', StatusController::class)->name('status');
 
-Route::apiResource('schulen', SchuleController::class)->except('destroy')->parameters(['schulen' => 'schule']);
+// Alles andere nur mit gültigem Keycloak-Token (Middleware "anmeldung").
+Route::middleware('anmeldung')->group(function () {
+    Route::get('/me', MeController::class)->name('me');
 
-// Alles unterhalb einer Schule. scopeBindings() sorgt dafür, dass z. B. eine Lehrkraft
-// nur über ihre eigene Schule erreichbar ist (Mandantentrennung).
-Route::prefix('schulen/{schule}')->scopeBindings()->group(function () {
-    Route::apiResource('faecher', FachController::class)->except('show')->parameters(['faecher' => 'fach']);
-    Route::apiResource('lehrkraefte', LehrkraftController::class)->except('show')->parameters(['lehrkraefte' => 'lehrkraft']);
-    Route::apiResource('klassen', KlasseController::class)->except('show')->parameters(['klassen' => 'klasse']);
-    Route::apiResource('raeume', RaumController::class)->except('show')->parameters(['raeume' => 'raum']);
-    Route::apiResource('unterrichte', UnterrichtController::class)->except('show')->parameters(['unterrichte' => 'unterricht']);
+    // Liste der eigenen Schulen; anlegen dürfen nur Betreiber (Prüfung im Controller).
+    Route::get('schulen', [SchuleController::class, 'index'])->name('schulen.index');
+    Route::post('schulen', [SchuleController::class, 'store'])->name('schulen.store');
 
-    Route::apiResource('stundenplaene', StundenplanController::class)->only(['index', 'store', 'show'])->parameters(['stundenplaene' => 'stundenplan']);
-    Route::post('stundenplaene/{stundenplan}/aktivieren', [StundenplanController::class, 'aktivieren']);
+    // Alles unterhalb einer Schule: "recht:<aktion>" prüft Rolle und Schule (config/rechte.php),
+    // scopeBindings() sorgt dafür, dass Datensätze nur über ihre eigene Schule erreichbar sind.
+    Route::prefix('schulen/{schule}')->scopeBindings()->group(function () {
+        Route::get('/', [SchuleController::class, 'show'])->middleware('recht:schule.lesen')->name('schulen.show');
+        Route::put('/', [SchuleController::class, 'update'])->middleware('recht:schule.aendern')->name('schulen.update');
 
-    Route::apiResource('abwesenheiten', AbwesenheitController::class)->only(['index', 'store', 'destroy'])->parameters(['abwesenheiten' => 'abwesenheit']);
-    Route::get('vertretungsplan', [VertretungController::class, 'bedarf']);
-    Route::apiResource('vertretungen', VertretungController::class)->only(['store', 'destroy'])->parameters(['vertretungen' => 'vertretung']);
+        Route::get('zugaenge', [ZugangController::class, 'index'])->middleware('recht:zugaenge.lesen')->name('zugaenge.index');
+        Route::post('zugaenge', [ZugangController::class, 'store'])->middleware('recht:zugaenge.aendern')->name('zugaenge.store');
+        Route::delete('zugaenge/{zugang}', [ZugangController::class, 'destroy'])->middleware('recht:zugaenge.aendern')->name('zugaenge.destroy');
 
-    Route::get('abrechnung', AbrechnungController::class);
+        foreach ([
+            'faecher' => [FachController::class, 'fach', 'stammdaten'],
+            'klassen' => [KlasseController::class, 'klasse', 'stammdaten'],
+            'raeume' => [RaumController::class, 'raum', 'stammdaten'],
+            'unterrichte' => [UnterrichtController::class, 'unterricht', 'stammdaten'],
+            'lehrkraefte' => [LehrkraftController::class, 'lehrkraft', 'lehrkraefte'],
+        ] as $pfad => [$controller, $parameter, $bereich]) {
+            Route::get($pfad, [$controller, 'index'])->middleware("recht:$bereich.lesen")->name("$pfad.index");
+            Route::post($pfad, [$controller, 'store'])->middleware("recht:$bereich.aendern")->name("$pfad.store");
+            Route::put("$pfad/{{$parameter}}", [$controller, 'update'])->middleware("recht:$bereich.aendern")->name("$pfad.update");
+            Route::delete("$pfad/{{$parameter}}", [$controller, 'destroy'])->middleware("recht:$bereich.aendern")->name("$pfad.destroy");
+        }
 
-    Route::get('klassen/{klasse}/klassenbuch', [KlassenbuchController::class, 'index']);
-    Route::post('klassen/{klasse}/klassenbuch', [KlassenbuchController::class, 'store']);
+        Route::get('stundenplaene', [StundenplanController::class, 'index'])->middleware('recht:stundenplan.lesen')->name('stundenplaene.index');
+        Route::get('stundenplaene/{stundenplan}', [StundenplanController::class, 'show'])->middleware('recht:stundenplan.lesen')->name('stundenplaene.show');
+        Route::post('stundenplaene', [StundenplanController::class, 'store'])
+            ->middleware(['recht:stundenplan.erstellen', 'throttle:planerstellung'])->name('stundenplaene.store');
+        Route::post('stundenplaene/{stundenplan}/aktivieren', [StundenplanController::class, 'aktivieren'])
+            ->middleware('recht:stundenplan.erstellen')->name('stundenplaene.aktivieren');
+
+        Route::get('abwesenheiten', [AbwesenheitController::class, 'index'])->middleware('recht:abwesenheit.lesen')->name('abwesenheiten.index');
+        Route::post('abwesenheiten', [AbwesenheitController::class, 'store'])->middleware('recht:abwesenheit.melden')->name('abwesenheiten.store');
+        Route::delete('abwesenheiten/{abwesenheit}', [AbwesenheitController::class, 'destroy'])->middleware('recht:abwesenheit.melden')->name('abwesenheiten.destroy');
+
+        Route::get('vertretungsplan', [VertretungController::class, 'bedarf'])->middleware('recht:vertretung.lesen')->name('vertretungsplan');
+        Route::post('vertretungen', [VertretungController::class, 'store'])->middleware('recht:vertretung.aendern')->name('vertretungen.store');
+        Route::delete('vertretungen/{vertretung}', [VertretungController::class, 'destroy'])->middleware('recht:vertretung.aendern')->name('vertretungen.destroy');
+
+        Route::get('abrechnung', AbrechnungController::class)->middleware('recht:abrechnung.lesen')->name('abrechnung');
+
+        Route::get('klassen/{klasse}/klassenbuch', [KlassenbuchController::class, 'index'])->middleware('recht:klassenbuch.lesen')->name('klassenbuch.index');
+        Route::post('klassen/{klasse}/klassenbuch', [KlassenbuchController::class, 'store'])->middleware('recht:klassenbuch.aendern')->name('klassenbuch.store');
+    });
 });

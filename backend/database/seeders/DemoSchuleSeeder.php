@@ -20,11 +20,20 @@ class DemoSchuleSeeder extends Seeder
             ['DE', 'Deutsch'], ['EN', 'Englisch'], ['MA', 'Mathematik'], ['PO', 'Politik'],
             ['SP', 'Sport'], ['RE', 'Religion'], ['IT', 'IT-Systeme'], ['AE', 'Anwendungsentwicklung'],
             ['WI', 'Wirtschaft'], ['NW', 'Netzwerktechnik'],
-        ])->mapWithKeys(fn ($f) => [$f[0] => $schule->faecher()->create(['kuerzel' => $f[0], 'name' => $f[1]])]);
+        ])->mapWithKeys(fn ($f) => [$f[0] => $schule->faecher()->create(['kuerzel' => $f[0], 'name' => $f[1],
+            'raumart' => match ($f[0]) {
+                'SP' => 'sporthalle',
+                'IT', 'AE', 'NW' => 'edv',
+                default => 'normal',
+            }])]);
 
-        foreach (['A101', 'A102', 'A103', 'A104', 'B201', 'B202', 'EDV1', 'EDV2', 'Halle'] as $raum) {
-            $schule->raeume()->create(['name' => $raum]);
+        foreach (['A101', 'A102', 'A103', 'A104', 'B201', 'B202'] as $raum) {
+            $schule->raeume()->create(['name' => $raum, 'raumart' => 'normal']);
         }
+        foreach (['EDV1', 'EDV2', 'EDV3'] as $raum) {
+            $schule->raeume()->create(['name' => $raum, 'raumart' => 'edv']);
+        }
+        $schule->raeume()->create(['name' => 'Halle', 'raumart' => 'sporthalle']);
 
         // Kürzel, Vorname, Nachname, Sollstunden, Fächer, Sperrzeiten [Tag, Stunde]
         $lehrkraefte = collect([
@@ -66,7 +75,18 @@ class DemoSchuleSeeder extends Seeder
             foreach ($tafel as $fach => [$kuerzel, $stunden]) {
                 $schule->unterrichte()->create(['klasse_id' => $klasse->id, 'fach_id' => $faecher[$fach]->id,
                     'lehrkraft_id' => $lehrkraefte[$kuerzel]->id, 'wochenstunden' => $stunden]);
+                // Lehrbefähigung passend zur Stundentafel.
+                $lehrkraefte[$kuerzel]->faecher()->syncWithoutDetaching([$faecher[$fach]->id]);
             }
         }
+
+        // Zugänge für die Testnutzer aus infra/keycloak/schulorganisator-realm.json (Passwort jeweils "test").
+        $schule->zugaenge()->createMany([
+            ['benutzername' => 'schuladmin', 'rolle' => 'schuladmin'],
+            ['benutzername' => 'schulleitung', 'rolle' => 'schulleitung'],
+            ['benutzername' => 'planer', 'rolle' => 'stundenplaner'],
+            ['benutzername' => 'sekretariat', 'rolle' => 'sekretariat'],
+            ['benutzername' => 'lehrkraft', 'rolle' => 'lehrkraft', 'lehrkraft_id' => $lehrkraefte['WEB']->id],
+        ]);
     }
 }
