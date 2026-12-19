@@ -1,8 +1,11 @@
 import { useEffect, useState } from 'react'
 import { api, type Schule } from './api'
-import { rechteAn, ROLLENNAMEN, type Aktion, type Ich } from './rechte'
+import { istNurSchueler, rechteAn, ROLLENNAMEN, type Aktion, type Ich } from './rechte'
+import SchuelerApp from './schueler/SchuelerApp'
 import Abrechnung from './seiten/Abrechnung'
 import Klassenbuch from './seiten/Klassenbuch'
+import Noten from './seiten/Noten'
+import SchuelerVerwaltung from './seiten/SchuelerVerwaltung'
 import Stammdaten from './seiten/Stammdaten'
 import StundenplanSeite from './seiten/StundenplanSeite'
 import VertretungSeite from './seiten/VertretungSeite'
@@ -15,6 +18,8 @@ const SEITEN: Record<string, { titel: string; recht: Aktion }> = {
   stundenplan: { titel: 'Stundenplan', recht: 'stundenplan.lesen' },
   vertretung: { titel: 'Vertretung', recht: 'vertretung.lesen' },
   klassenbuch: { titel: 'Klassenbuch', recht: 'klassenbuch.lesen' },
+  noten: { titel: 'Noten', recht: 'noten.lesen' },
+  schueler: { titel: 'Schüler', recht: 'schueler.aendern' },
   abrechnung: { titel: 'Abrechnung', recht: 'abrechnung.lesen' },
 }
 
@@ -44,6 +49,9 @@ export default function App({ abmelden }: { abmelden?: () => void }) {
   const rechte = ich && schule ? rechteAn(ich, schule.id) : null
   const sichtbar = rechte ? Object.keys(SEITEN).filter((s) => rechte.darf(SEITEN[s].recht)) : []
   const aktuelleSeite = sichtbar.includes(seite) ? seite : sichtbar[0]
+
+  // Rollenweiche (#102): Schüler bekommen ihre eigene App, die Verwaltung wird gar nicht erst gezeigt.
+  if (ich && istNurSchueler(ich)) return <SchuelerApp abmelden={abmelden} />
 
   return (
     <>
@@ -98,6 +106,8 @@ export default function App({ abmelden }: { abmelden?: () => void }) {
         {schule && rechte && aktuelleSeite === 'vertretung' && <VertretungSeite schule={schule} rechte={rechte} />}
         {schule && rechte && aktuelleSeite === 'klassenbuch' && <Klassenbuch schule={schule} rechte={rechte} />}
         {schule && rechte && aktuelleSeite === 'abrechnung' && <Abrechnung schule={schule} />}
+        {schule && rechte && aktuelleSeite === 'noten' && <Noten schule={schule} rechte={rechte} />}
+        {schule && rechte && aktuelleSeite === 'schueler' && <SchuelerVerwaltung schule={schule} />}
       </main>
     </>
   )

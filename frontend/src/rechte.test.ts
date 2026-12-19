@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { rechteAn, type Ich } from './rechte'
+import { istNurSchueler, rechteAn, type Aktion, type Ich } from './rechte'
 
 const ich: Ich = {
   benutzername: 'mia',
@@ -27,5 +27,14 @@ describe('rechteAn', () => {
 
   it('ohne Zugang darf man nichts', () => {
     expect(rechteAn(ich, 3).darf('stundenplan.lesen')).toBe(false)
+  })
+
+  it('Schüler dürfen keine Verwaltungsaktion', () => {
+    const lara: Ich = { benutzername: 'schueler', name: 'Lara', betreiber: false, zugaenge: [{ schule_id: 1, rolle: 'schueler', lehrkraft_id: null, schueler_id: 1 }] }
+    expect(istNurSchueler(lara)).toBe(true)
+    expect(istNurSchueler(ich)).toBe(false)
+    const r = rechteAn(lara, 1)
+    const aktionen: Aktion[] = ['stundenplan.lesen', 'klassenbuch.lesen', 'schueler.lesen', 'noten.lesen', 'fehlzeiten.lesen']
+    expect(aktionen.some((a) => r.darf(a))).toBe(false)
   })
 })

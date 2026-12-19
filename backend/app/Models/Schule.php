@@ -25,6 +25,9 @@ class Schule extends Model
         'abwesenheit' => 'abwesenheiten',
         'vertretung' => 'vertretungen',
         'zugang' => 'zugaenge',
+        'schueler' => 'schueler',
+        'fehlzeit' => 'fehlzeiten',
+        'note' => 'noten',
     ];
 
     /**
@@ -89,6 +92,21 @@ class Schule extends Model
     public function zugaenge(): HasMany
     {
         return $this->hasMany(Zugang::class);
+    }
+
+    public function schueler(): HasMany
+    {
+        return $this->hasMany(Schueler::class);
+    }
+
+    public function fehlzeiten(): HasMany
+    {
+        return $this->hasMany(Fehlzeit::class);
+    }
+
+    public function noten(): HasMany
+    {
+        return $this->hasMany(Note::class);
     }
 
     public function aktiverStundenplan(): HasOne

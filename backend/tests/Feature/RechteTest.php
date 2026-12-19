@@ -50,6 +50,9 @@ class RechteTest extends TestCase
             'abwesenheit' => $abwesenheit->id,
             'vertretung' => $vertretung->id,
             'zugang' => $s->zugaenge()->where('rolle', 'sekretariat')->first()->id,
+            'schueler' => $s->schueler()->first()->id,
+            'fehlzeit' => $s->fehlzeiten()->first()->id,
+            'note' => $s->noten()->first()->id,
         ];
     }
 
@@ -135,6 +138,24 @@ class RechteTest extends TestCase
             $status = $this->als('fremd')->json($methode, $url, [])->status();
             DB::rollBack();
             $this->assertSame(404, $status, "$methode $url ergab $status statt 404.");
+        }
+    }
+
+    public function test_schueler_api_nur_fuer_schueler(): void
+    {
+        $meRouten = collect(Route::getRoutes()->getRoutes())->map->uri()->filter(fn ($u) => str_starts_with($u, 'api/me/'))->values();
+        $this->assertCount(4, $meRouten);
+
+        // Alle anderen Rollen (und ein Schülerzugang ohne verknüpften Schüler) bekommen 403.
+        foreach (config('rechte.rollen') as $rolle) {
+            foreach ($meRouten as $uri) {
+                $this->alsRolle($this->schule, $rolle, $rolle === 'lehrkraft' ? $this->ids['lehrkraft'] : null, "me-$rolle")
+                    ->getJson('/'.$uri)->assertForbidden();
+            }
+        }
+        foreach ($meRouten as $uri) {
+            $this->als('schueler')->getJson('/'.$uri)->assertOk();
+            $this->getJson('/'.$uri, ['Authorization' => ''])->assertUnauthorized();
         }
     }
 

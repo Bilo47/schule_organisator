@@ -1,0 +1,249 @@
+/* Schüler-App: bewusst schlicht und eigenständig (alle Klassen mit "sa-" bzw. unter .schueler-app),
+   damit sie später ohne Konflikte auf die gemeinsamen Design-Bausteine umgestellt werden kann. */
+.schueler-app {
+  --sa-akzent: #2563eb;
+  --sa-rot: #b91c1c;
+  --sa-rot-hell: color-mix(in srgb, #dc2626 12%, transparent);
+  --sa-orange-hell: color-mix(in srgb, #d97706 14%, transparent);
+  --sa-gruen: #15803d;
+  --sa-rand: color-mix(in srgb, currentColor 18%, transparent);
+  max-width: 40rem;
+  margin: 0 auto;
+  min-height: 100vh;
+}
+
+.schueler-app .sa-kopf {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem;
+}
+
+.schueler-app h1 {
+  margin: 0;
+  font-size: 1.3rem;
+}
+
+.schueler-app .sa-wer {
+  margin: 0;
+  opacity: 0.75;
+  font-size: 0.9rem;
+}
+
+.schueler-app .sa-reiter {
+  position: sticky;
+  top: 0;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.25rem;
+  padding: 0.5rem 1rem;
+  border-bottom: 1px solid var(--sa-rand);
+  background: Canvas;
+  z-index: 1;
+}
+
+.schueler-app .sa-reiter button[aria-current='page'] {
+  background: var(--sa-akzent);
+  border-color: var(--sa-akzent);
+  color: white;
+  font-weight: 600;
+}
+
+.schueler-app .sa-inhalt {
+  padding: 0.5rem 1rem 2rem;
+}
+
+.schueler-app h2 {
+  font-size: 1.1rem;
+  margin: 1rem 0 0.5rem;
+}
+
+.schueler-app h3 {
+  font-size: 1rem;
+  margin: 1.25rem 0 0.5rem;
+}
+
+.schueler-app .sa-liste {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.4rem;
+}
+
+.schueler-app .sa-stunde {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--sa-rand);
+  border-radius: 10px;
+}
+
+.schueler-app .sa-nr {
+  font-weight: 700;
+  min-width: 1.6rem;
+}
+
+.schueler-app .sa-fach {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.schueler-app small {
+  display: block;
+  opacity: 0.75;
+  font-size: 0.8rem;
+}
+
+.schueler-app .sa-marke {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--sa-rot);
+  text-align: right;
+}
+
+.schueler-app .sa-marke.sa-ok {
+  color: var(--sa-gruen);
+}
+
+.schueler-app .sa-vertretung {
+  background: var(--sa-orange-hell);
+}
+
+.schueler-app .sa-ausfall {
+  background: var(--sa-rot-hell);
+}
+
+.schueler-app li.sa-ausfall .sa-fach strong {
+  text-decoration: line-through;
+}
+
+.schueler-app .sa-wochenwahl {
+  display: flex;
+  gap: 0.25rem;
+  margin: 0.5rem 0;
+}
+
+.schueler-app .sa-wochenwahl button[aria-pressed='true'] {
+  border-color: var(--sa-akzent);
+  color: var(--sa-akzent);
+  font-weight: 600;
+}
+
+.schueler-app .sa-woche-rahmen {
+  overflow-x: auto;
+}
+
+.schueler-app table.sa-woche {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 0.85rem;
+  table-layout: fixed;
+}
+
+.schueler-app table.sa-woche th,
+.schueler-app table.sa-woche td {
+  border: 1px solid var(--sa-rand);
+  padding: 0.3rem;
+  text-align: center;
+  vertical-align: top;
+}
+
+.schueler-app table.sa-woche th:first-child {
+  width: 2.5rem;
+}
+
+.schueler-app .sa-legende {
+  font-size: 0.8rem;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.schueler-app .sa-punkt {
+  display: inline-block;
+  width: 0.8rem;
+  height: 0.8rem;
+  border-radius: 3px;
+  border: 1px solid var(--sa-rand);
+}
+
+.schueler-app .sa-zahlen {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.schueler-app .sa-zahlen div {
+  border: 1px solid var(--sa-rand);
+  border-radius: 10px;
+  padding: 0.6rem;
+  text-align: center;
+}
+
+.schueler-app .sa-zahlen strong {
+  display: block;
+  font-size: 1.5rem;
+}
+
+.schueler-app .sa-zahlen span {
+  font-size: 0.8rem;
+  opacity: 0.8;
+}
+
+.schueler-app .sa-zahlen .sa-offen strong {
+  color: var(--sa-rot);
+}
+
+.schueler-app .sa-fachkarte {
+  border: 1px solid var(--sa-rand);
+  border-radius: 10px;
+  padding: 0.25rem 0.75rem 0.5rem;
+  margin-bottom: 0.6rem;
+}
+
+.schueler-app .sa-fachkarte h3 {
+  display: flex;
+  justify-content: space-between;
+  margin: 0.5rem 0;
+}
+
+.schueler-app .sa-schnitt {
+  font-weight: 400;
+  font-size: 0.85rem;
+  opacity: 0.8;
+}
+
+.schueler-app .sa-fachkarte ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.schueler-app .sa-fachkarte li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.35rem 0;
+  border-top: 1px solid var(--sa-rand);
+}
+
+.schueler-app .sa-note {
+  font-size: 1.3rem;
+  min-width: 2rem;
+  text-align: center;
+}
+
+.schueler-app .sa-leer,
+.schueler-app .sa-hinweis {
+  opacity: 0.75;
+  font-size: 0.9rem;
+}
+
+.schueler-app .sa-fehler {
+  color: var(--sa-rot);
+}

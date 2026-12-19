@@ -32,6 +32,10 @@
       {
         "name": "schuladmin",
         "description": "IT-Verantwortliche der Schule"
+      },
+      {
+        "name": "schueler",
+        "description": "Schülerin oder Schüler (eigene Schüler-App)"
       }
     ]
   },
@@ -181,6 +185,24 @@
       ],
       "realmRoles": [
         "betreiber"
+      ]
+    },
+    {
+      "username": "schueler",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Lara",
+      "lastName": "Brandt",
+      "email": "schueler@beispielschule.invalid",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "test",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "schueler"
       ]
     }
   ],

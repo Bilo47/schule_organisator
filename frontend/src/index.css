@@ -155,3 +155,13 @@ button.klein {
   padding: 0.2rem 0.6rem;
   font-size: 0.85rem;
 }
+
+fieldset.fehlende {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  border: 1px solid var(--rand);
+  border-radius: 6px;
+  margin: 0;
+  padding: 0.3rem 0.6rem;
+}
