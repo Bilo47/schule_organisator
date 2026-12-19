@@ -2,7 +2,7 @@
 
 <!-- Kurz beschreiben, was sich ändert und warum. -->
 
-Schließt #
+Closes #
 
 ## Wie wurde getestet?
 

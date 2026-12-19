@@ -8,7 +8,7 @@
   `docs/<kurz-beschreibung>` (Claude nutzt `claude/<...>`).
 - Ein Pull Request wird erst gemergt, wenn die CI grün ist und Bilal zugestimmt hat.
 - Gemergt wird per **Squash**, damit `main` eine saubere Historie hat.
-- Im PR mit `Schließt #<nummer>` auf das GitHub-Issue verweisen.
+- Im PR mit `Closes #<nummer>` (GitHub versteht nur die englischen Schlüsselwörter) auf das GitHub-Issue verweisen.
 
 ## Was die CI prüft
 
