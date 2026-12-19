@@ -1,157 +1,387 @@
-:root {
-  font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
-  line-height: 1.5;
-  color-scheme: light dark;
-  --rand: color-mix(in srgb, currentColor 20%, transparent);
-  --akzent: #2563eb;
-  --warnung: #b45309;
-  --fehler: #b91c1c;
+/* Schriften selbst gehostet (über npm gebündelt), damit kein Aufruf an Google-Server nötig ist. */
+@import '@fontsource-variable/inter/index.css';
+@import '@fontsource/space-grotesk/500.css';
+@import '@fontsource/space-grotesk/600.css';
+@import '@fontsource/space-grotesk/700.css';
+@import './design/tokens.css';
+@import './design/basis.css';
+
+/* ---------- Rahmen der Verwaltungs- und Lehrkraft-Oberfläche: Seitenleiste + Inhalt ---------- */
+
+.rahmen {
+  display: grid;
+  grid-template-columns: var(--seitenleiste) minmax(0, 1fr);
+  min-height: 100vh;
 }
 
-body {
-  margin: 0;
-}
-
-header {
+.seitenleiste {
+  position: sticky;
+  top: 0;
+  height: 100vh;
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 1rem;
-  padding: 1rem 1.5rem 0;
+  flex-direction: column;
+  gap: var(--a5);
+  padding: var(--a5) var(--a3) var(--a4);
+  background: var(--weiss);
+  border-right: 1px solid var(--rand);
 }
 
-header h1 {
-  margin: 0;
-  font-size: 1.4rem;
-}
-
-.status {
-  margin: 0 0 0 auto;
-  font-size: 0.85rem;
-  opacity: 0.7;
-}
-
-nav {
+.marke {
   display: flex;
-  gap: 0.25rem;
-  padding: 0.75rem 1.5rem;
-  border-bottom: 1px solid var(--rand);
-  flex-wrap: wrap;
-}
-
-nav button.aktiv {
-  background: var(--akzent);
-  color: white;
-  border-color: var(--akzent);
-}
-
-main {
-  max-width: 72rem;
-  margin: 0 auto;
-  padding: 1.5rem;
-}
-
-button,
-input,
-select {
-  font: inherit;
-  padding: 0.3rem 0.6rem;
-  border: 1px solid var(--rand);
-  border-radius: 6px;
-  background: transparent;
-  color: inherit;
-}
-
-button {
-  cursor: pointer;
-}
-
-button.primaer {
-  background: var(--akzent);
-  color: white;
-  border-color: var(--akzent);
-}
-
-form.zeile,
-.werkzeuge {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
   align-items: center;
-  margin: 0.75rem 0;
+  gap: var(--a3);
+  padding: 0 var(--a2);
 }
 
-table {
-  border-collapse: collapse;
-  width: 100%;
-  margin: 0.75rem 0;
+.marke h1 {
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.2;
 }
 
-th,
-td {
-  border: 1px solid var(--rand);
-  padding: 0.35rem 0.5rem;
-  text-align: left;
-  vertical-align: top;
-}
-
-table.raster td {
-  height: 3.2rem;
-  width: 18%;
-  font-size: 0.85rem;
-}
-
-table.raster td strong {
+.marke-schule {
   display: block;
+  font-size: 13px;
+  color: var(--text-grau);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.hinweis {
-  opacity: 0.75;
-  font-size: 0.9rem;
+.marke select {
+  margin-top: var(--a1);
+  min-height: 32px;
+  padding: 0 var(--a2);
+  font-size: 13px;
+  max-width: 160px;
 }
 
-.fehler {
-  color: var(--fehler);
-}
-
-.warnung {
-  color: var(--warnung);
-}
-
-.tabs {
+.hauptnavigation {
   display: flex;
-  gap: 0.25rem;
-  margin-bottom: 0.5rem;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
 }
 
-.tabs button.aktiv {
-  border-color: var(--akzent);
-  color: var(--akzent);
+.nav-eintrag {
+  justify-content: flex-start;
+  gap: var(--a3);
+  width: 100%;
+  min-height: var(--klickhoehe);
+  padding: 10px var(--a3);
+  border: 0;
+  border-radius: var(--ecke-feld);
+  background: transparent;
+  color: var(--text-mittel);
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.nav-eintrag:hover {
+  background: var(--primaer-hell);
+  color: var(--primaer-dunkel);
+}
+
+.nav-eintrag[aria-current='page'] {
+  background: var(--primaer-hell);
+  color: var(--primaer-dunkel);
   font-weight: 600;
 }
 
-.karte {
-  border: 1px solid var(--rand);
-  border-radius: 8px;
-  padding: 0.75rem 1rem;
-  margin: 0.5rem 0;
+.nav-zahl {
+  margin-left: auto;
+  min-width: 22px;
+  padding: 0 7px;
+  border-radius: var(--ecke-rund);
+  background: var(--dringend);
+  color: var(--weiss);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+}
+
+.person {
+  display: flex;
+  align-items: center;
+  gap: var(--a3);
+  padding: var(--a4) var(--a2) 0;
+  border-top: 1px solid var(--rand);
+}
+
+.person-name {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.person-rolle {
+  font-size: 12px;
+  color: var(--text-grau);
+}
+
+.person > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.inhalt {
+  min-width: 0;
+  padding: var(--a5) 40px 48px;
+}
+
+.kopfleiste {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: var(--a3);
+  margin-bottom: var(--a5);
+  font-size: 14px;
+  color: var(--text-grau);
+}
+
+.verbindung {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: auto;
+  font-size: 13px;
+}
+
+.verbindung::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #c3c8d4;
+}
+
+.verbindung-ok::before {
+  background: var(--rolle-lehrkraft);
+}
+
+.verbindung-fehler {
+  color: var(--dringend-text);
+  font-weight: 600;
+}
+
+.verbindung-fehler::before {
+  background: var(--dringend);
+}
+
+main {
+  max-width: 1400px;
+}
+
+/* Zweispaltige Seiten: Hauptbereich + Seitenspalte (wie Stundenplan und Übersicht im Mockup). */
+.spalten {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: var(--a5);
+  align-items: start;
+}
+
+.spalten > aside {
+  display: flex;
+  flex-direction: column;
+  gap: var(--a5);
+}
+
+.spalten > aside > .karte + .karte {
+  margin-top: 0;
+}
+
+/* Formular in einer Zeile (Stammdaten) bzw. untereinander (Seitenspalte). */
+.formular-zeile {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--a2);
+  align-items: flex-end;
+}
+
+.formular-zeile input:not([type='date']):not([type='number']),
+.formular-zeile select:not([multiple]) {
+  flex: 1 1 150px;
+}
+
+.formular-spalte {
+  display: flex;
+  flex-direction: column;
+  gap: var(--a3);
+}
+
+.formular-spalte input,
+.formular-spalte select {
+  width: 100%;
+}
+
+.formular-spalte .zwei {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--a2);
+}
+
+.werkzeugleiste {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--a3);
+  margin-bottom: var(--a4);
 }
 
 .vorschlaege {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.4rem;
-  margin-top: 0.4rem;
+  gap: 6px;
 }
 
-.benutzer {
-  margin-left: auto;
+@media (max-width: 1180px) {
+  .spalten {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Schmale Bildschirme: Seitenleiste wird zur Leiste oben, Navigation scrollt waagrecht. */
+@media (max-width: 860px) {
+  .rahmen {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .seitenleiste {
+    position: static;
+    height: auto;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--a3);
+    padding: var(--a3);
+    border-right: 0;
+    border-bottom: 1px solid var(--rand);
+  }
+
+  .hauptnavigation {
+    order: 3;
+    flex: 1 1 100%;
+    flex-direction: row;
+    overflow-x: auto;
+  }
+
+  .nav-eintrag {
+    width: auto;
+    flex: none;
+  }
+
+  .person {
+    margin-left: auto;
+    padding: 0;
+    border-top: 0;
+  }
+
+  .person > div {
+    display: none;
+  }
+
+  .inhalt {
+    padding: var(--a4);
+  }
+
+  .kopfleiste {
+    flex-wrap: nowrap;
+  }
+
+  .kopfleiste > span:not(.rollen-badge) {
+    display: none;
+  }
+
+  .seitenkopf-titel {
+    font-size: 28px;
+  }
+}
+
+/* ---------- Kasten „Automatische Erstellung“ (Stundenplan) ---------- */
+
+.erstellung-vorzeile {
   display: flex;
-  gap: 0.5rem;
   align-items: center;
+  gap: var(--a2);
+  margin: 0 0 var(--a2);
+  font-size: 14px;
+  font-weight: 600;
+  color: #a9b3ff;
 }
 
-button.klein {
-  padding: 0.2rem 0.6rem;
-  font-size: 0.85rem;
+.erstellung-titel {
+  margin: 0 0 var(--a4);
+  font: 600 22px/1.25 var(--schrift-titel);
+  letter-spacing: -0.01em;
+}
+
+.erstellung-zahlen {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--a2);
+  margin-bottom: var(--a4);
+}
+
+.erstellung-zahlen > div {
+  background: rgb(255 255 255 / 0.07);
+  border-radius: 12px;
+  padding: 12px 14px;
+}
+
+.erstellung-zahlen b {
+  display: block;
+  font: 600 24px/1.2 var(--schrift-titel);
+}
+
+.erstellung-zahlen span {
+  font-size: 13px;
+  color: #c6cbe0;
+}
+
+.erstellung-zahlen .koralle {
+  color: var(--koralle);
+}
+
+.erstellung-zahlen .gruen {
+  color: #6fe0a5;
+}
+
+.erstellung-knopf {
+  width: 100%;
+  border-color: var(--weiss);
+  background: var(--weiss);
+  color: var(--tinte);
+}
+
+.erstellung-knopf:hover:not(:disabled) {
+  background: var(--primaer-hell);
+}
+
+.personenliste {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--a3);
+}
+
+.personenliste li {
+  display: flex;
+  align-items: center;
+  gap: var(--a3);
+}
+
+.personenliste li > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.spalten > aside .meldung {
+  margin: 0;
 }

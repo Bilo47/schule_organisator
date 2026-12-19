@@ -1,0 +1,737 @@
+/* Grundstil und Bausteine. Werte kommen ausschließlich aus tokens.css. */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  color-scheme: light;
+}
+
+body {
+  margin: 0;
+  font-family: var(--schrift-text);
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--tinte);
+  background: var(--flaeche);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--schrift-titel);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  margin: 0;
+}
+
+a {
+  color: var(--primaer);
+  text-decoration: none;
+}
+
+a:hover {
+  color: var(--primaer-dunkel);
+}
+
+:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--primaer) 45%, transparent);
+  outline-offset: 2px;
+}
+
+/* ---------- Formularfelder ---------- */
+
+input,
+select,
+textarea {
+  font: inherit;
+  font-size: 14px;
+  color: var(--tinte);
+  background: var(--weiss);
+  border: 1px solid var(--rand-feld);
+  border-radius: var(--ecke-feld);
+  min-height: var(--klickhoehe);
+  padding: 0 var(--a3);
+}
+
+select[multiple] {
+  padding: var(--a1) var(--a2);
+}
+
+textarea {
+  padding: var(--a2) var(--a3);
+}
+
+input:hover,
+select:hover,
+textarea:hover {
+  border-color: #b9bfcc;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  outline: none;
+  border-color: var(--primaer);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primaer) 18%, transparent);
+}
+
+label.feld {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-mittel);
+}
+
+/* ---------- Buttons ---------- */
+
+button,
+.btn {
+  font: 600 14px var(--schrift-text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--a2);
+  min-height: var(--klickhoehe);
+  padding: 0 18px;
+  border-radius: var(--ecke-feld);
+  border: 1px solid var(--rand-feld);
+  background: var(--weiss);
+  color: var(--tinte);
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background-color 0.12s,
+    border-color 0.12s,
+    color 0.12s;
+}
+
+button:hover {
+  background: var(--flaeche);
+  border-color: #b9bfcc;
+}
+
+button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+button.primaer {
+  background: var(--primaer);
+  border-color: var(--primaer);
+  color: var(--weiss);
+}
+
+button.primaer:hover:not(:disabled) {
+  background: var(--primaer-dunkel);
+  border-color: var(--primaer-dunkel);
+}
+
+button.dunkel {
+  background: var(--tinte);
+  border-color: var(--tinte);
+  color: var(--weiss);
+}
+
+button.dringend {
+  background: var(--dringend);
+  border-color: var(--dringend);
+  color: var(--weiss);
+}
+
+button.dringend:hover:not(:disabled) {
+  background: var(--dringend-text);
+}
+
+button.leise {
+  border-color: transparent;
+  background: transparent;
+  color: var(--text-grau);
+}
+
+button.leise:hover {
+  background: var(--rand-hell);
+  color: var(--tinte);
+}
+
+button.klein {
+  min-height: 36px;
+  padding: 0 var(--a3);
+  font-size: 13px;
+}
+
+button.symbol {
+  padding: 0;
+  width: var(--klickhoehe);
+}
+
+button.klein.symbol {
+  width: 36px;
+}
+
+/* ---------- Seitenkopf ---------- */
+
+.seitenkopf {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--a4);
+  margin-bottom: var(--a5);
+}
+
+.seitenkopf-vorzeile {
+  margin: 0 0 var(--a1);
+  font-size: 15px;
+  color: var(--text-grau);
+}
+
+.seitenkopf-titel {
+  font-size: 34px;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+.seitenkopf-aktionen {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--a3);
+}
+
+/* ---------- Karten ---------- */
+
+.karte {
+  background: var(--weiss);
+  border: 1px solid var(--rand);
+  border-radius: var(--ecke-karte);
+  padding: 20px 22px;
+  box-shadow: var(--schatten);
+  min-width: 0;
+}
+
+.karte + .karte {
+  margin-top: var(--a5);
+}
+
+.karte-buendig {
+  padding: 0;
+  overflow: hidden;
+}
+
+.karte-buendig > .karte-kopf {
+  padding: 20px 22px 4px;
+}
+
+.karte-kopf {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--a3);
+  margin-bottom: var(--a3);
+}
+
+.karte-titel {
+  font-size: 18px;
+}
+
+.karte-dunkel {
+  background: var(--tinte);
+  border-color: var(--tinte);
+  color: var(--weiss);
+}
+
+.karte-dunkel .karte-titel {
+  color: var(--weiss);
+}
+
+/* ---------- Chips und Rollen ---------- */
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--a1);
+  border-radius: var(--ecke-rund);
+  padding: 3px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.chip-erfolg {
+  background: var(--erfolg-hell);
+  color: var(--erfolg);
+}
+
+.chip-dringend {
+  background: var(--dringend-hell);
+  color: var(--dringend-text);
+}
+
+.chip-neutral {
+  background: var(--neutral-hell);
+  color: var(--text-mittel);
+}
+
+.chip-primaer {
+  background: var(--primaer-chip);
+  color: var(--primaer-dunkel);
+}
+
+.chip-warnung {
+  background: var(--warnung-hell);
+  color: var(--warnung);
+}
+
+.rollen-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: var(--ecke-rund);
+  padding: 6px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  background: var(--rolle-hell);
+  color: var(--rolle-text);
+}
+
+.rollen-punkt {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--rolle);
+}
+
+.rolle-verwaltung {
+  --rolle: var(--rolle-verwaltung);
+  --rolle-hell: var(--rolle-verwaltung-hell);
+  --rolle-text: var(--rolle-verwaltung-text);
+}
+
+.rolle-planer {
+  --rolle: var(--rolle-planer);
+  --rolle-hell: var(--rolle-planer-hell);
+  --rolle-text: var(--rolle-planer-text);
+}
+
+.rolle-lehrkraft {
+  --rolle: var(--rolle-lehrkraft);
+  --rolle-hell: var(--rolle-lehrkraft-hell);
+  --rolle-text: var(--rolle-lehrkraft-text);
+}
+
+.rolle-schueler {
+  --rolle: var(--rolle-schueler);
+  --rolle-hell: var(--rolle-schueler-hell);
+  --rolle-text: var(--rolle-schueler-text);
+}
+
+.rolle-betrieb {
+  --rolle: var(--rolle-betrieb);
+  --rolle-hell: var(--rolle-betrieb-hell);
+  --rolle-text: var(--rolle-betrieb-text);
+}
+
+.rolle-gast {
+  --rolle: var(--rolle-gast);
+  --rolle-hell: var(--rolle-gast-hell);
+  --rolle-text: var(--rolle-gast-text);
+}
+
+.avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  font-size: 13px;
+  font-weight: 700;
+  background: var(--rolle-hell);
+  color: var(--rolle-text);
+}
+
+/* ---------- Kennzahlen ---------- */
+
+.kennzahlen {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: var(--a4);
+  margin-bottom: var(--a5);
+}
+
+.kennzahl {
+  background: var(--weiss);
+  border: 1px solid var(--rand);
+  border-radius: var(--ecke-karte);
+  padding: 18px 20px;
+}
+
+.kennzahl-bezeichnung {
+  font-size: 13px;
+  color: var(--text-grau);
+}
+
+.kennzahl-wert {
+  font: 600 32px/1.2 var(--schrift-titel);
+  letter-spacing: -0.02em;
+  margin: 4px 0 2px;
+}
+
+.kennzahl-zusatz {
+  font-size: 13px;
+  color: var(--text-grau);
+}
+
+.kennzahl-erfolg .kennzahl-wert,
+.kennzahl-erfolg .kennzahl-zusatz {
+  color: var(--erfolg);
+}
+
+.kennzahl-dringend .kennzahl-zusatz {
+  color: var(--dringend-text);
+  font-weight: 600;
+}
+
+/* ---------- Meldungen ---------- */
+
+.meldung {
+  display: flex;
+  gap: var(--a3);
+  align-items: flex-start;
+  border-radius: var(--ecke-karte);
+  padding: 14px 18px;
+  margin: 0 0 var(--a4);
+  font-size: 14px;
+  border: 1px solid transparent;
+}
+
+.meldung > svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.meldung-titel {
+  display: block;
+  font-weight: 700;
+}
+
+.meldung ul {
+  margin: var(--a1) 0 0;
+  padding-left: 1.2em;
+}
+
+.meldung-fehler {
+  background: var(--dringend-flaeche);
+  border-color: var(--dringend-hell);
+  color: var(--dringend-text);
+}
+
+.meldung-warnung {
+  background: var(--warnung-hell);
+  border-color: var(--warnung-rand);
+  color: var(--warnung);
+}
+
+.meldung-erfolg {
+  background: var(--erfolg-hell);
+  color: var(--erfolg);
+}
+
+.meldung-info {
+  background: var(--primaer-hell);
+  color: var(--primaer-dunkel);
+}
+
+/* ---------- Segment-Umschalter ---------- */
+
+.segment {
+  display: inline-flex;
+  gap: var(--a1);
+  padding: var(--a1);
+  background: var(--weiss);
+  border: 1px solid var(--rand);
+  border-radius: 12px;
+}
+
+.segment button {
+  border: 0;
+  background: transparent;
+  color: var(--text-mittel);
+  min-height: 38px;
+  padding: 0 var(--a4);
+  font-weight: 500;
+}
+
+.segment button:hover {
+  background: var(--flaeche);
+}
+
+.segment button[aria-pressed='true'] {
+  background: var(--tinte);
+  color: var(--weiss);
+  font-weight: 600;
+}
+
+/* ---------- Tabellen ---------- */
+
+.tabelle-rahmen {
+  overflow-x: auto;
+}
+
+table {
+  border-collapse: separate;
+  border-spacing: 0;
+  width: 100%;
+}
+
+th {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-grau);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  text-align: left;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--rand);
+  white-space: nowrap;
+}
+
+td {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--rand-hell);
+  font-size: 14px;
+  color: var(--text);
+  vertical-align: middle;
+}
+
+tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+tbody tr:hover td {
+  background: #fafbfc;
+}
+
+td.zahl,
+th.zahl {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.fachpunkt {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  margin-right: var(--a2);
+  vertical-align: 0;
+}
+
+/* ---------- Wochenraster ---------- */
+
+.raster {
+  display: grid;
+  gap: var(--a2);
+  min-width: 640px;
+}
+
+.raster-kopf {
+  text-align: center;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-mittel);
+  padding-bottom: var(--a1);
+}
+
+.raster-stunde {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-right: var(--a2);
+  font: 600 15px var(--schrift-titel);
+  color: var(--tinte);
+}
+
+.raster-zelle {
+  display: flex;
+  flex-direction: column;
+  gap: var(--a1);
+  min-height: 64px;
+}
+
+.raster-frei {
+  flex: 1;
+  min-height: 64px;
+  border: 1px dashed #dde1e8;
+  border-radius: var(--ecke-feld);
+}
+
+.stundenzelle {
+  flex: 1;
+  min-height: 64px;
+  border-radius: var(--ecke-feld);
+  padding: 8px 10px;
+  box-shadow: inset 3px 0 0 var(--akzent);
+  overflow: hidden;
+}
+
+.stundenzelle-vertretung {
+  box-shadow: inset 0 0 0 2px var(--koralle);
+}
+
+.stundenzelle-titel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--a1);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.stundenzelle-zeile {
+  font-size: 12px;
+  margin-top: 2px;
+  line-height: 1.35;
+}
+
+.stundenzelle-marke {
+  flex: none;
+  background: var(--dringend);
+  color: var(--weiss);
+  border-radius: 6px;
+  padding: 0 6px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.legende {
+  display: flex;
+  gap: var(--a4);
+  font-size: 13px;
+  color: var(--text-grau);
+}
+
+.legende span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legende i {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+}
+
+/* ---------- Kleinteile ---------- */
+
+.leer {
+  margin: 0;
+  padding: var(--a5) 0;
+  text-align: center;
+  color: var(--text-grau);
+  font-size: 14px;
+}
+
+.nebentext {
+  color: var(--text-grau);
+  font-size: 13px;
+}
+
+.aufgabe {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--a3);
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--flaeche);
+}
+
+.aufgabe + .aufgabe {
+  margin-top: var(--a3);
+}
+
+.aufgabe-dringend {
+  background: var(--dringend-flaeche);
+}
+
+.aufgabe strong {
+  display: block;
+  font-size: 15px;
+}
+
+/* Tabellen mit kurzen Spalten: nur die letzte Spalte darf umbrechen. */
+table.kompakt td:not(:last-child),
+td:has(> .fachpunkt) {
+  white-space: nowrap;
+}
+
+/* Mehrfachauswahl als anklickbare Chips (z. B. Fächer einer Lehrkraft). */
+fieldset.auswahlchips {
+  flex: 1 1 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+fieldset.auswahlchips legend {
+  float: left;
+  margin-right: var(--a2);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-mittel);
+}
+
+.auswahlchips label {
+  position: relative;
+  cursor: pointer;
+}
+
+.auswahlchips input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  min-height: 0;
+}
+
+.auswahlchips span {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--rand-feld);
+  border-radius: var(--ecke-rund);
+  background: var(--weiss);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-mittel);
+}
+
+.auswahlchips input:checked + span {
+  background: var(--primaer-chip);
+  border-color: var(--primaer);
+  color: var(--primaer-dunkel);
+}
+
+.auswahlchips input:focus-visible + span {
+  outline: 3px solid color-mix(in srgb, var(--primaer) 45%, transparent);
+  outline-offset: 2px;
+}

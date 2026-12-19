@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { api, bestaetigt, RAUMARTEN, TAGE, type Fach, type Klasse, type Lehrkraft, type Raum, type Schule, type Unterricht } from '../api'
 import type { Rechte } from '../rechte'
+import { Chip, Fachpunkt, Karte, Leer, Meldung, Segment, Seitenkopf } from '../design/Bausteine'
 import { useDaten } from './useDaten'
 
 const TABS = ['Lehrkräfte', 'Fächer', 'Klassen', 'Räume', 'Stundentafel'] as const
@@ -32,31 +33,30 @@ export default function Stammdaten({ schule, rechte }: { schule: Schule; rechte:
 
   return (
     <section>
-      <h2>Stammdaten</h2>
-      <div className="tabs">
-        {TABS.map((t) => (
-          <button key={t} className={t === tab ? 'aktiv' : ''} onClick={() => setTab(t)}>
-            {t}
-          </button>
-        ))}
-      </div>
-      {fehler && <p className="fehler">{fehler}</p>}
+      <Seitenkopf vorzeile={schule.name} titel="Stammdaten">
+        <Segment beschriftung="Bereich" wert={tab} aendern={setTab} optionen={TABS.map((t) => ({ wert: t, text: t }))} />
+      </Seitenkopf>
+      {fehler && <Meldung ton="fehler">{fehler}</Meldung>}
 
       {tab === 'Lehrkräfte' && (
         <>
           {darfLehrkraefte && (
+            <Karte titel="Lehrkraft hinzufügen">
             <LehrkraftFormular
               faecher={faecher.daten}
               schule={schule}
               speichern={(d) => ausfuehren(() => api.post(`${basis}/lehrkraefte`, d), lehrkraefte.neuLaden)}
             />
+            </Karte>
           )}
+          <Karte titel={`Lehrkräfte (${lehrkraefte.daten.length})`} buendig>
+          <div className="tabelle-rahmen">
           <table>
             <thead>
               <tr>
                 <th>Kürzel</th>
                 <th>Name</th>
-                <th>Soll/Woche</th>
+                <th className="zahl">Soll/Woche</th>
                 <th>Fächer</th>
                 <th>Sperrzeiten</th>
                 <th />
@@ -69,12 +69,20 @@ export default function Stammdaten({ schule, rechte }: { schule: Schule; rechte:
                   <td>
                     {l.vorname} {l.nachname}
                   </td>
-                  <td>{l.soll_stunden}</td>
-                  <td>{l.faecher.map((f) => f.kuerzel).join(', ')}</td>
-                  <td>{l.sperrzeiten.map((s) => `${TAGE[s.tag - 1]} ${s.stunde}.`).join(', ')}</td>
+                  <td className="zahl">{l.soll_stunden}</td>
                   <td>
+                    <div className="vorschlaege">
+                      {l.faecher.map((f) => (
+                        <Chip key={f.id} ton="primaer">
+                          {f.kuerzel}
+                        </Chip>
+                      ))}
+                    </div>
+                  </td>
+                  <td className="nebentext">{l.sperrzeiten.map((s) => `${TAGE[s.tag - 1]} ${s.stunde}.`).join(', ') || '–'}</td>
+                  <td className="zahl">
                     {darfLehrkraefte && (
-                      <button onClick={() => loeschen(`${basis}/lehrkraefte/${l.id}`, `Lehrkraft ${l.kuerzel}`, lehrkraefte.neuLaden)}>
+                      <button className="klein leise" onClick={() => loeschen(`${basis}/lehrkraefte/${l.id}`, `Lehrkraft ${l.kuerzel}`, lehrkraefte.neuLaden)}>
                         Löschen
                       </button>
                     )}
@@ -83,6 +91,9 @@ export default function Stammdaten({ schule, rechte }: { schule: Schule; rechte:
               ))}
             </tbody>
           </table>
+          </div>
+          {lehrkraefte.daten.length === 0 && <Leer>Noch keine Lehrkräfte angelegt.</Leer>}
+          </Karte>
         </>
       )}
 
@@ -126,20 +137,24 @@ export default function Stammdaten({ schule, rechte }: { schule: Schule; rechte:
       {tab === 'Stundentafel' && (
         <>
           {darfAendern && (
+            <Karte titel="Unterricht hinzufügen">
             <UnterrichtFormular
               klassen={klassen.daten}
               faecher={faecher.daten}
               lehrkraefte={lehrkraefte.daten}
               speichern={(d) => ausfuehren(() => api.post(`${basis}/unterrichte`, d), unterrichte.neuLaden)}
             />
+            </Karte>
           )}
+          <Karte titel={`Stundentafel (${unterrichte.daten.length})`} buendig>
+          <div className="tabelle-rahmen">
           <table>
             <thead>
               <tr>
                 <th>Klasse</th>
                 <th>Fach</th>
                 <th>Lehrkraft</th>
-                <th>Wochenstunden</th>
+                <th className="zahl">Wochenstunden</th>
                 <th />
               </tr>
             </thead>
@@ -149,12 +164,15 @@ export default function Stammdaten({ schule, rechte }: { schule: Schule; rechte:
                 .map((u) => (
                   <tr key={u.id}>
                     <td>{u.klasse.name}</td>
-                    <td>{u.fach.name}</td>
-                    <td>{u.lehrkraft.kuerzel}</td>
-                    <td>{u.wochenstunden}</td>
                     <td>
+                      <Fachpunkt fach={u.fach} />
+                      {u.fach.name}
+                    </td>
+                    <td>{u.lehrkraft.kuerzel}</td>
+                    <td className="zahl">{u.wochenstunden}</td>
+                    <td className="zahl">
                       {darfAendern && (
-                        <button onClick={() => loeschen(`${basis}/unterrichte/${u.id}`, `Unterricht ${u.klasse.name} ${u.fach.kuerzel}`, unterrichte.neuLaden)}>
+                        <button className="klein leise" onClick={() => loeschen(`${basis}/unterrichte/${u.id}`, `Unterricht ${u.klasse.name} ${u.fach.kuerzel}`, unterrichte.neuLaden)}>
                           Löschen
                         </button>
                       )}
@@ -163,6 +181,9 @@ export default function Stammdaten({ schule, rechte }: { schule: Schule; rechte:
                 ))}
             </tbody>
           </table>
+          </div>
+          {unterrichte.daten.length === 0 && <Leer>Noch kein Unterricht eingetragen.</Leer>}
+          </Karte>
         </>
       )}
     </section>
@@ -188,7 +209,8 @@ function EinfacheListe(props: {
   return (
     <>
       {props.anlegen && (
-        <form className="zeile" onSubmit={absenden}>
+        <Karte titel="Hinzufügen">
+        <form className="formular-zeile" onSubmit={absenden}>
           {props.felder.map(([name, beschriftung, optionen], i) =>
             optionen ? (
               <select key={name} name={name} aria-label={beschriftung}>
@@ -204,7 +226,10 @@ function EinfacheListe(props: {
           )}
           <button className="primaer">Hinzufügen</button>
         </form>
+        </Karte>
       )}
+      <Karte buendig titel={`${props.eintraege.length} Einträge`}>
+      <div className="tabelle-rahmen">
       <table>
         <thead>
           <tr>
@@ -220,11 +245,20 @@ function EinfacheListe(props: {
               {e.werte.map((w, i) => (
                 <td key={i}>{w}</td>
               ))}
-              <td>{props.loeschen && <button onClick={() => props.loeschen?.(e.id)}>Löschen</button>}</td>
+              <td className="zahl">
+                {props.loeschen && (
+                  <button className="klein leise" onClick={() => props.loeschen?.(e.id)}>
+                    Löschen
+                  </button>
+                )}
+              </td>
             </tr>
           ))}
         </tbody>
       </table>
+      </div>
+      {props.eintraege.length === 0 && <Leer>Noch keine Einträge.</Leer>}
+      </Karte>
     </>
   )
 }
@@ -252,19 +286,21 @@ function LehrkraftFormular(props: { faecher: Fach[]; schule: Schule; speichern: 
     formular.reset()
   }
   return (
-    <form className="zeile" onSubmit={absenden}>
+    <form className="formular-zeile" onSubmit={absenden}>
       <input name="kuerzel" placeholder="Kürzel" aria-label="Kürzel" required size={6} />
       <input name="vorname" placeholder="Vorname" aria-label="Vorname" required />
       <input name="nachname" placeholder="Nachname" aria-label="Nachname" required />
       <input name="email" type="email" placeholder="E-Mail" aria-label="E-Mail" />
       <input name="soll_stunden" type="number" step="0.5" placeholder="Soll/Woche" aria-label="Sollstunden" size={6} />
-      <select name="fach_ids" multiple aria-label="Fächer" size={3}>
+      <fieldset className="auswahlchips">
+        <legend>Fächer</legend>
         {props.faecher.map((f) => (
-          <option key={f.id} value={f.id}>
-            {f.kuerzel}
-          </option>
+          <label key={f.id} title={f.name}>
+            <input type="checkbox" name="fach_ids" value={f.id} />
+            <span>{f.kuerzel}</span>
+          </label>
         ))}
-      </select>
+      </fieldset>
       <input name="sperrzeiten" placeholder="Sperrzeiten, z. B. Mo 1, Fr 8" aria-label="Sperrzeiten" />
       <button className="primaer">Hinzufügen</button>
     </form>
@@ -288,7 +324,7 @@ function UnterrichtFormular(props: {
     })
   }
   return (
-    <form className="zeile" onSubmit={absenden}>
+    <form className="formular-zeile" onSubmit={absenden}>
       <select name="klasse_id" aria-label="Klasse" required>
         {props.klassen.map((k) => (
           <option key={k.id} value={k.id}>
