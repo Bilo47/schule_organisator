@@ -6,7 +6,7 @@ use App\Models\Schule;
 use Illuminate\Database\Seeder;
 
 /**
- * Erfundene Demo-Schule mit 6 Klassen, 14 Lehrkräften und 168 Wochenstunden.
+ * Erfundene Demo-Schule mit 6 Klassen, 24 Schülern, 14 Lehrkräften und 168 Wochenstunden.
  * Alle Namen sind ausgedacht. Aufruf: php artisan db:seed
  */
 class DemoSchuleSeeder extends Seeder
@@ -70,14 +70,57 @@ class DemoSchuleSeeder extends Seeder
             'KB25' => ['DE' => ['MUE', 3], 'EN' => ['SWA', 3], 'PO' => ['MUE', 2], 'SP' => ['FIS', 2], 'RE' => ['WAG', 1], 'MA' => ['NEU', 3], 'WI' => ['RIC', 8], 'IT' => ['SCR', 4], 'NW' => ['WEB', 2]],
         ];
 
+        $klassen = [];
         foreach ($stundentafeln as $name => $tafel) {
-            $klasse = $schule->klassen()->create(['name' => $name, 'benachrichtigung_email' => strtolower($name).'@verteiler.demo-schule.test']);
+            $klasse = $klassen[$name] = $schule->klassen()->create(['name' => $name, 'benachrichtigung_email' => strtolower($name).'@verteiler.demo-schule.test']);
             foreach ($tafel as $fach => [$kuerzel, $stunden]) {
                 $schule->unterrichte()->create(['klasse_id' => $klasse->id, 'fach_id' => $faecher[$fach]->id,
                     'lehrkraft_id' => $lehrkraefte[$kuerzel]->id, 'wochenstunden' => $stunden]);
                 // Lehrbefähigung passend zur Stundentafel.
                 $lehrkraefte[$kuerzel]->faecher()->syncWithoutDetaching([$faecher[$fach]->id]);
             }
+        }
+
+        // Je Klasse vier ausgedachte Schülerinnen und Schüler (für Fehlzeiten, Noten und die Schüler-App).
+        $namen = [
+            ['Lara', 'Brandt'], ['Emil', 'Vogel'], ['Sophie', 'Krause'], ['Mats', 'Lorenz'],
+            ['Hanna', 'Böhm'], ['Jannik', 'Kaiser'], ['Mila', 'Franke'], ['Ole', 'Busch'],
+            ['Greta', 'Simon'], ['Levi', 'Engel'], ['Nele', 'Winter'], ['Theo', 'Graf'],
+            ['Pia', 'Berger'], ['Anton', 'Haas'], ['Frieda', 'Sommer'], ['Moritz', 'Lang'],
+            ['Romy', 'Pohl'], ['Henri', 'Arnold'], ['Luisa', 'Kühn'], ['Karl', 'Roth'],
+            ['Ella', 'Beck'], ['Juri', 'Lindner'], ['Marie', 'Seidel'], ['Erik', 'Jung'],
+        ];
+        $schueler = [];
+        foreach (array_values($klassen) as $k => $klasse) {
+            for ($i = 0; $i < 4; $i++) {
+                [$vorname, $nachname] = $namen[$k * 4 + $i];
+                $schueler[] = $schule->schueler()->create(['klasse_id' => $klasse->id, 'vorname' => $vorname,
+                    'nachname' => $nachname, 'kennung' => sprintf('DEMO-S%03d', $k * 4 + $i + 1)]);
+            }
+        }
+        // Lara Brandt (FI24a) ist die Demo-Schülerin für den Login "schueler".
+        $lara = $schueler[0];
+
+        // Noten: zwei freigegeben, eine noch nicht (die sieht Lara erst nach der Freigabe).
+        $schule->noten()->createMany([
+            ['schueler_id' => $lara->id, 'fach_id' => $faecher['MA']->id, 'lehrkraft_id' => $lehrkraefte['WEB']->id,
+                'art' => 'klassenarbeit', 'bezeichnung' => 'Klassenarbeit 1: Terme', 'note' => 2,
+                'datum' => today()->subWeeks(3)->format('Y-m-d'), 'freigegeben_am' => now()->subWeeks(2)],
+            ['schueler_id' => $lara->id, 'fach_id' => $faecher['AE']->id, 'lehrkraft_id' => $lehrkraefte['HOF']->id,
+                'art' => 'test', 'bezeichnung' => 'Test Schleifen', 'note' => 1,
+                'datum' => today()->subWeeks(2)->format('Y-m-d'), 'freigegeben_am' => now()->subWeek()],
+            ['schueler_id' => $lara->id, 'fach_id' => $faecher['MA']->id, 'lehrkraft_id' => $lehrkraefte['WEB']->id,
+                'art' => 'test', 'bezeichnung' => 'Test Gleichungen', 'note' => 3,
+                'datum' => today()->subDays(2)->format('Y-m-d'), 'freigegeben_am' => null],
+        ]);
+
+        // Zwei Klassenbuch-Stunden in FI24a, in denen Lara gefehlt hat (eine davon entschuldigt).
+        foreach ([[today()->subWeekdays(6), 1, true], [today()->subWeekdays(2), 3, false]] as [$datum, $stunde, $entschuldigt]) {
+            $eintrag = $schule->klassenbuchEintraege()->create(['klasse_id' => $klassen['FI24a']->id,
+                'datum' => $datum->format('Y-m-d'), 'stunde' => $stunde, 'fach_id' => $faecher['MA']->id,
+                'lehrkraft_id' => $lehrkraefte['WEB']->id, 'thema' => 'Lineare Gleichungen']);
+            $eintrag->fehlzeiten()->create(['schule_id' => $schule->id, 'schueler_id' => $lara->id,
+                'datum' => $eintrag->datum, 'stunde' => $stunde, 'entschuldigt' => $entschuldigt]);
         }
 
         // Zugänge für die Testnutzer aus infra/keycloak/schulorganisator-realm.json (Passwort jeweils "test").
@@ -87,6 +130,7 @@ class DemoSchuleSeeder extends Seeder
             ['benutzername' => 'planer', 'rolle' => 'stundenplaner'],
             ['benutzername' => 'sekretariat', 'rolle' => 'sekretariat'],
             ['benutzername' => 'lehrkraft', 'rolle' => 'lehrkraft', 'lehrkraft_id' => $lehrkraefte['WEB']->id],
+            ['benutzername' => 'schueler', 'rolle' => 'schueler', 'schueler_id' => $lara->id],
         ]);
     }
 }

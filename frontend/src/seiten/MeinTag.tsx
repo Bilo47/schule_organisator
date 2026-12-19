@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Chip, Karte, Kennzahl, Leer, Meldung, Seitenkopf } from '../design/Bausteine'
 import { fachFarbe } from '../design/fachfarben'
 import { Symbol } from '../design/Symbole'
-import { api, type MeineStunde, type MeinTag as MeinTagDaten, type Schule } from '../api'
+import { api, type MeineStunde, type MeinTag as MeinTagDaten, type Schueler, type Schule } from '../api'
 import type { Rechte } from '../rechte'
 import { useDaten } from './useDaten'
 import { gruss, heuteOrt, minuten, tagLang } from './zeit'
@@ -184,6 +184,12 @@ function KlassenbuchKarte({
 }) {
   const [fehler, setFehler] = useState<string | null>(null)
   const [erfolg, setErfolg] = useState(false)
+  const schueler = useDaten<Schueler[]>(`/schulen/${schule.id}/schueler?klasse_id=${stunde.klasse.id}`, [])
+  const [fehlende, setFehlende] = useState<number[]>(stunde.klassenbuch?.fehlende_schueler ?? [])
+  const umschalten = (id: number) => {
+    setErfolg(false)
+    setFehlende((f) => (f.includes(id) ? f.filter((x) => x !== id) : [...f, id]))
+  }
 
   async function speichern(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -196,6 +202,8 @@ function KlassenbuchKarte({
         fach_id: stunde.fach.id,
         thema: fd.get('thema'),
         hausaufgaben: fd.get('hausaufgaben') || null,
+        // Nur mitschicken, wenn die Klasse Schüler hat; sonst bleibt ein vorhandener Stand unverändert.
+        ...(schueler.daten.length > 0 ? { fehlende_schueler: fehlende } : {}),
       })
       setErfolg(true)
       gespeichert()
@@ -223,9 +231,47 @@ function KlassenbuchKarte({
             <input name="hausaufgaben" defaultValue={stunde.klassenbuch?.hausaufgaben ?? ''} maxLength={2000} />
           </label>
         </div>
-        <p className="nebentext" style={{ margin: 0 }}>
-          Die Anwesenheit pro Schülerin und Schüler folgt, sobald die Schülerdaten in der App sind.
-        </p>
+        <div className="anwesenheit">
+          <div className="anwesenheit-kopf">
+            <strong>
+              Anwesenheit
+              {schueler.daten.length > 0 && ` · ${schueler.daten.length - fehlende.length} von ${schueler.daten.length} da`}
+            </strong>
+            <span className="legende">
+              <span className="legende-da">Da</span>
+              <span className="legende-fehlt">Fehlt</span>
+            </span>
+          </div>
+          {schueler.daten.length === 0 ? (
+            <p className="nebentext" style={{ margin: 0 }}>
+              Für diese Klasse sind noch keine Schülerinnen und Schüler angelegt.
+            </p>
+          ) : (
+            <>
+              <p className="nebentext" style={{ margin: 0 }}>
+                Antippen wechselt zwischen da und fehlt. Ein Grund wird nicht erfasst.
+              </p>
+              <div className="anwesenheit-raster">
+                {schueler.daten.map((s) => {
+                  const fehlt = fehlende.includes(s.id)
+                  return (
+                    <button
+                      key={s.id}
+                      type="button"
+                      className={`anwesenheit-person ${fehlt ? 'fehlt' : ''}`}
+                      aria-pressed={fehlt}
+                      aria-label={`${s.vorname} ${s.nachname}: ${fehlt ? 'fehlt' : 'da'}`}
+                      onClick={() => umschalten(s.id)}
+                    >
+                      <span className="anwesenheit-punkt" aria-hidden="true" />
+                      {s.vorname} {s.nachname.charAt(0)}.
+                    </button>
+                  )
+                })}
+              </div>
+            </>
+          )}
+        </div>
         {fehler && <Meldung ton="fehler">{fehler}</Meldung>}
         {erfolg && <Meldung ton="erfolg">Eintrag gespeichert.</Meldung>}
         <div className="knopfzeile">

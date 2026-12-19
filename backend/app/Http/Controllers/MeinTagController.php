@@ -40,6 +40,7 @@ class MeinTagController extends Controller
 
         $klassenbuch = $schule->klassenbuchEintraege()->whereDate('datum', $datum)
             ->whereIn('klasse_id', $eigene->merge($uebernommen)->map(fn ($p) => $p->unterricht->klasse_id)->unique())
+            ->with('fehlzeiten:id,klassenbuch_eintrag_id,schueler_id')
             ->get(['id', 'klasse_id', 'stunde', 'thema', 'hausaufgaben'])
             ->keyBy(fn ($e) => $e->klasse_id.'-'.$e->stunde);
 
@@ -59,7 +60,14 @@ class MeinTagController extends Controller
                 default => null,
             };
             $endeZeit = $ende ? $datum->copy()->setTimeFromTimeString($ende) : $datum->copy()->endOfDay();
-            $buch = $klassenbuch->get($p->unterricht->klasse_id.'-'.$p->stunde);
+            $eintragImBuch = $klassenbuch->get($p->unterricht->klasse_id.'-'.$p->stunde);
+            // Fehlende nur als Schüler-IDs, ohne Grund (#121).
+            $buch = $eintragImBuch ? [
+                'id' => $eintragImBuch->id,
+                'thema' => $eintragImBuch->thema,
+                'hausaufgaben' => $eintragImBuch->hausaufgaben,
+                'fehlende_schueler' => $eintragImBuch->fehlzeiten->pluck('schueler_id')->values(),
+            ] : null;
 
             return [
                 'planstunde_id' => $p->id,

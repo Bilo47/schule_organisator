@@ -654,3 +654,99 @@ button.link:hover {
 .glocke-eintrag.ungelesen .glocke-punkt {
   background: var(--primaer);
 }
+
+fieldset.fehlende {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--a1) var(--a3);
+  border: 1px solid var(--rand-feld);
+  border-radius: var(--ecke-feld);
+  margin: 0;
+  padding: var(--a2) var(--a3);
+  font-size: 14px;
+}
+
+fieldset.fehlende legend {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-mittel);
+  padding: 0 var(--a1);
+}
+
+fieldset.fehlende input {
+  min-height: auto;
+}
+
+/* Anwesenheit im Klassenbuch von „Mein Tag“: da (grün) oder fehlt (rot), ohne Grund. */
+.anwesenheit {
+  display: flex;
+  flex-direction: column;
+  gap: var(--a2);
+}
+
+.anwesenheit-kopf {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--a3);
+}
+
+.anwesenheit-kopf .legende {
+  display: flex;
+  gap: var(--a3);
+  font-size: 13px;
+  color: var(--text-grau);
+}
+
+.anwesenheit-kopf .legende span::before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 5px;
+  border-radius: 50%;
+  background: #3faf77;
+}
+
+.anwesenheit-kopf .legende .legende-fehlt::before {
+  background: #e5484d;
+}
+
+.anwesenheit-raster {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: var(--a2);
+}
+
+.anwesenheit-person {
+  justify-content: flex-start;
+  gap: 10px;
+  padding: 0 14px;
+  border-color: #cdebda;
+  background: #f4fbf7;
+  color: var(--tinte);
+  font-weight: 500;
+}
+
+.anwesenheit-person:hover {
+  background: #e8f6ee;
+  border-color: #a9dcbf;
+}
+
+.anwesenheit-person.fehlt,
+.anwesenheit-person.fehlt:hover {
+  border-color: #f6c6c8;
+  background: #fff1f1;
+}
+
+.anwesenheit-punkt {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #3faf77;
+}
+
+.fehlt .anwesenheit-punkt {
+  background: #e5484d;
+}

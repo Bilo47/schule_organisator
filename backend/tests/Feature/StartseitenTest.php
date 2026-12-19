@@ -128,11 +128,13 @@ class StartseitenTest extends TestCase
         $this->assertSame(1, $antwort['zusatzstunden_im_monat']);
         $this->assertSame(2, $antwort['offene_eintraege']);
 
-        // Nach dem Klassenbuch-Eintrag ist die Stunde erledigt.
+        // Nach dem Klassenbuch-Eintrag mit Anwesenheit ist die Stunde erledigt.
+        $emma = $this->schule->schueler()->create(['vorname' => 'Emma', 'nachname' => 'Erfunden', 'klasse_id' => $eigene['klasse']['id']]);
         $this->als('albers')->postJson($this->url("klassen/{$eigene['klasse']['id']}/klassenbuch"),
-            ['datum' => self::MONTAG, 'stunde' => 1, 'thema' => 'Balladen'])->assertCreated();
+            ['datum' => self::MONTAG, 'stunde' => 1, 'thema' => 'Balladen', 'fehlende_schueler' => [$emma->id]])->assertCreated();
         $this->als('albers')->getJson($this->url('mein-tag?datum='.self::MONTAG))
             ->assertJsonPath('stunden.0.klassenbuch.thema', 'Balladen')
+            ->assertJsonPath('stunden.0.klassenbuch.fehlende_schueler', [$emma->id])
             ->assertJsonPath('stunden.0.eintrag_offen', false)
             ->assertJsonPath('offene_eintraege', 1);
     }

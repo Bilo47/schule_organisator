@@ -17,6 +17,7 @@ class MeController extends Controller
                 'schule_id' => $z->schule_id,
                 'rolle' => $z->rolle,
                 'lehrkraft_id' => $z->lehrkraft_id,
+                'schueler_id' => $z->schueler_id,
             ])->values(),
         ];
     }

@@ -135,6 +135,10 @@ describe('App', () => {
       '/status': { version: '0.1.0' },
       '/me': lehrerin,
       '/schulen': [schule],
+      '/schulen/1/schueler': [
+        { id: 21, vorname: 'Emma', nachname: 'Erfunden', kennung: null, klasse_id: 1 },
+        { id: 22, vorname: 'Finn', nachname: 'Fiktiv', kennung: null, klasse_id: 1 },
+      ],
       '/schulen/1/mein-tag': {
         ...meinTag,
         zusatzstunden_im_monat: 3,
@@ -144,7 +148,7 @@ describe('App', () => {
             raum: { id: 1, name: 'A104' }, art: 'vertretung', fuer: 'Tim Becker', vertreten_durch: null, status: null, klassenbuch: null, eintrag_offen: true },
           { planstunde_id: 2, stunde: 3, beginn: '09:55', ende: '10:40', klasse: { id: 1, name: '7a' }, fach: { id: 2, kuerzel: 'DE', name: 'Deutsch' },
             raum: { id: 1, name: 'A104' }, art: 'unterricht', fuer: null, vertreten_durch: null, status: null,
-            klassenbuch: { id: 9, thema: 'Balladen', hausaufgaben: null }, eintrag_offen: false },
+            klassenbuch: { id: 9, thema: 'Balladen', hausaufgaben: null, fehlende_schueler: [21] }, eintrag_offen: false },
         ],
       },
     })
@@ -160,10 +164,14 @@ describe('App', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /7a · Deutsch/ }))
     expect(await screen.findByDisplayValue('Balladen')).toBeInTheDocument()
+    expect(await screen.findByText('Anwesenheit · 1 von 2 da')).toBeInTheDocument()
+    // Emma ist doch da, Finn fehlt.
+    fireEvent.click(screen.getByRole('button', { name: 'Emma Erfunden: fehlt' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Finn Fiktiv: da' }))
     fireEvent.click(screen.getByRole('button', { name: /Eintrag aktualisieren/ }))
     expect(await screen.findByText('Eintrag gespeichert.')).toBeInTheDocument()
     const post = fetchMock.mock.calls.find(([url, init]) => url.includes('/klassenbuch') && (init as RequestInit)?.method === 'POST')
-    expect(JSON.parse((post![1] as RequestInit).body as string)).toMatchObject({ stunde: 3, thema: 'Balladen', fach_id: 2 })
+    expect(JSON.parse((post![1] as RequestInit).body as string)).toMatchObject({ stunde: 3, thema: 'Balladen', fach_id: 2, fehlende_schueler: [22] })
   })
 
   it('zeigt ungelesene Benachrichtigungen an der Glocke', async () => {
