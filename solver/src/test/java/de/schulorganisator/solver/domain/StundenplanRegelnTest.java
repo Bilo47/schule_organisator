@@ -12,8 +12,9 @@ class StundenplanRegelnTest {
     private static final Zeitslot MO2 = new Zeitslot(2, 1, 2);
     private static final Zeitslot MO4 = new Zeitslot(4, 1, 4);
     private static final Zeitslot MO8 = new Zeitslot(8, 1, 8);
-    private static final Raum R1 = new Raum(1, "A101");
-    private static final Raum R2 = new Raum(2, "A102");
+    private static final Raum R1 = new Raum(1, "A101", Raum.NORMAL);
+    private static final Raum R2 = new Raum(2, "A102", Raum.NORMAL);
+    private static final Raum HALLE = new Raum(3, "Halle", "sporthalle");
 
     private final ConstraintVerifier<StundenplanRegeln, Stundenplan> verifier =
         ConstraintVerifier.build(new StundenplanRegeln(), Stundenplan.class, Lektion.class);
@@ -24,7 +25,7 @@ class StundenplanRegelnTest {
 
     private static Lektion lektion(long id, long klasse, long lehrkraft, long fach, Zeitslot slot, Raum raum,
             Set<Long> gesperrt) {
-        Lektion l = new Lektion(id, id, klasse, lehrkraft, fach, gesperrt);
+        Lektion l = new Lektion(id, id, klasse, lehrkraft, fach, gesperrt, Raum.NORMAL);
         l.setZeitslot(slot);
         l.setRaum(raum);
         return l;
@@ -84,5 +85,26 @@ class StundenplanRegelnTest {
         verifier.verifyThat(StundenplanRegeln::spaeteStunden)
             .given(lektion(1, 1, 7, 1, MO8, R1))
             .penalizesBy(2);
+    }
+
+    private static Lektion sport(long id, Raum raum) {
+        Lektion l = new Lektion(id, id, 1, 1, 9, Set.of(), "sporthalle");
+        l.setZeitslot(MO1);
+        l.setRaum(raum);
+        return l;
+    }
+
+    @Test
+    void sportNurInDerSporthalle() {
+        verifier.verifyThat(StundenplanRegeln::falscheRaumart).given(sport(1, R1)).penalizesBy(1);
+        verifier.verifyThat(StundenplanRegeln::falscheRaumart).given(sport(1, HALLE)).penalizesBy(0);
+    }
+
+    @Test
+    void normalesFachSollKeinenFachraumBelegen() {
+        verifier.verifyThat(StundenplanRegeln::fachraumUnnoetigBelegt)
+            .given(lektion(1, 1, 1, 1, MO1, HALLE)).penalizesBy(1);
+        verifier.verifyThat(StundenplanRegeln::fachraumUnnoetigBelegt)
+            .given(lektion(1, 1, 1, 1, MO1, R1)).penalizesBy(0);
     }
 }

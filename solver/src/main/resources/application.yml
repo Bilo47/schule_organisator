@@ -3,10 +3,25 @@ app:
 
 server:
   port: ${SOLVER_PORT:8090}
+  # Stack-Traces und Fehlerdetails nie nach außen geben (#81).
+  error:
+    include-stacktrace: never
+    include-message: never
 
 spring:
   application:
     name: schule-organisator-solver
+
+solver:
+  # Gemeinsames Geheimnis mit der Laravel-App (SOLVER_TOKEN in backend/.env). Ohne Token werden alle Pläne abgelehnt.
+  token: ${SOLVER_TOKEN:}
+  max-parallel: ${SOLVER_MAX_PARALLEL:2}
+  sekunden: ${SOLVER_SEKUNDEN:120}
+  max-schritte: ${SOLVER_MAX_SCHRITTE:20000}
+  max-lektionen: ${SOLVER_MAX_LEKTIONEN:3000}
+  max-zeitslots: ${SOLVER_MAX_ZEITSLOTS:100}
+  max-raeume: ${SOLVER_MAX_RAEUME:500}
+  max-anfrage-bytes: ${SOLVER_MAX_ANFRAGE_BYTES:5000000}
 
 management:
   endpoints:

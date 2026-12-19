@@ -90,6 +90,18 @@ class StundenplanTest extends TestCase
         $this->assertFalse($plan->aktiv);
     }
 
+    public function test_ausgelasteter_solver_wird_spaeter_erneut_gefragt(): void
+    {
+        $this->seed(DemoSchuleSeeder::class);
+        $schule = Schule::first();
+        Http::fake(['*/api/plan' => Http::response(['fehler' => 'belegt'], 503)]);
+
+        $this->alsRolle($schule, 'stundenplaner');
+        $id = $this->postJson("/api/schulen/{$schule->id}/stundenplaene")->assertAccepted()->json('id');
+
+        $this->assertSame(Stundenplan::WARTET, Stundenplan::find($id)->status);
+    }
+
     public function test_pro_schule_nur_eine_laufende_berechnung(): void
     {
         $this->seed(DemoSchuleSeeder::class);

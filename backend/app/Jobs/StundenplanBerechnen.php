@@ -6,6 +6,7 @@ use App\Models\Stundenplan;
 use App\Services\SolverClient;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -18,7 +19,10 @@ class StundenplanBerechnen implements ShouldQueue
 {
     use Queueable;
 
-    public int $tries = 1;
+    /** Wiederholungen nur, wenn der Solver ausgelastet ist (503); jeder echte Fehler beendet den Job sofort. */
+    public int $tries = 20;
+
+    public int $maxExceptions = 1;
 
     public function __construct(public Stundenplan $stundenplan)
     {
@@ -33,7 +37,18 @@ class StundenplanBerechnen implements ShouldQueue
         $plan->update(['status' => Stundenplan::RECHNET]);
         $start = microtime(true);
         $anfrage = $solver->anfrage($schule);
-        $ergebnis = $solver->berechne($anfrage);
+        try {
+            $ergebnis = $solver->berechne($anfrage);
+        } catch (RequestException $e) {
+            if ($e->response->status() !== 503) {
+                throw $e;
+            }
+            // Alle Rechenplätze belegt: in 30 Sekunden erneut einreihen (#74, #78).
+            $plan->update(['status' => Stundenplan::WARTET]);
+            $this->release(30);
+
+            return;
+        }
 
         // Vollständigkeit prüfen (#80): jede Wochenstunde muss einen Platz bekommen haben.
         $soll = collect($anfrage['unterrichte'])->sum('wochenstunden');

@@ -13,7 +13,7 @@ services:
       POSTGRES_USER: schulorganisator
       POSTGRES_PASSWORD: schulorganisator
     ports:
-      - '5432:5432'
+      - '127.0.0.1:5432:5432'
     volumes:
       - postgres-daten:/var/lib/postgresql/data
       # Legt beim ersten Start zusätzlich die Datenbank für Keycloak an.
@@ -27,7 +27,7 @@ services:
   redis:
     image: redis:8-alpine
     ports:
-      - '6379:6379'
+      - '127.0.0.1:6379:6379'
     healthcheck:
       test: ['CMD', 'redis-cli', 'ping']
       interval: 5s
@@ -46,7 +46,7 @@ services:
       KC_DB_PASSWORD: keycloak
       KC_HEALTH_ENABLED: 'true'
     ports:
-      - '8180:8080'
+      - '127.0.0.1:8180:8080'
     volumes:
       # Realm "schulorganisator" mit erfundenen Testnutzern.
       - ./keycloak:/opt/keycloak/data/import:ro
@@ -59,7 +59,7 @@ services:
     image: chrislusf/seaweedfs:latest
     command: ['server', '-s3', '-s3.config=/etc/seaweedfs/s3.json', '-dir=/data']
     ports:
-      - '8333:8333' # S3-API
+      - '127.0.0.1:8333:8333' # S3-API
     volumes:
       - objektspeicher-daten:/data
       - ./seaweedfs/s3.json:/etc/seaweedfs/s3.json:ro
@@ -69,14 +69,18 @@ services:
   mailpit:
     image: axllent/mailpit:latest
     ports:
-      - '1025:1025' # SMTP
-      - '8025:8025' # Weboberfläche
+      - '127.0.0.1:1025:1025' # SMTP
+      - '127.0.0.1:8025:8025' # Weboberfläche
 
   # Stundenplan-Generator (Java mit Timefold). Wird beim ersten Start aus solver/ gebaut.
   solver:
     build: ../solver
+    environment:
+      # Muss zu SOLVER_TOKEN in backend/.env passen. Nur für die lokale Entwicklung.
+      SOLVER_TOKEN: ${SOLVER_TOKEN:-nur-lokal-solver-token}
     ports:
-      - '8090:8090'
+      # Nur auf dem eigenen Rechner erreichbar, nicht im Netzwerk (#74).
+      - '127.0.0.1:8090:8090'
 
 volumes:
   postgres-daten:
