@@ -57,6 +57,12 @@ class Benutzer
         return $this->zugaenge()->where('schule_id', $schule->id)->whereNotNull('lehrkraft_id')->value('lehrkraft_id');
     }
 
+    /** Der Schülerzugang der Person (erster, falls es mehrere gibt), sonst null. */
+    public function schuelerZugang(): ?Zugang
+    {
+        return $this->zugaenge()->where('rolle', 'schueler')->whereNotNull('schueler_id')->first();
+    }
+
     /** @return Collection<int,int> */
     public function schulIds(): Collection
     {

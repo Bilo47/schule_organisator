@@ -86,14 +86,47 @@ export type AbrechnungZeile = {
   zusatzstunden: number
   saldo: number
 }
+export type Schueler = {
+  id: number
+  vorname: string
+  nachname: string
+  kennung: string | null
+  klasse_id: number
+  klasse?: Pick<Klasse, 'id' | 'name'>
+}
+export type Fehlzeit = {
+  id: number
+  datum: string
+  stunde: number
+  entschuldigt: boolean
+  schueler: Pick<Schueler, 'id' | 'vorname' | 'nachname'>
+}
 export type KlassenbuchEintrag = {
   id: number
   datum: string
   stunde: number
   thema: string
   hausaufgaben: string | null
-  fehlende: string | null
   fach: Pick<Fach, 'id' | 'kuerzel'> | null
+  fehlzeiten: Fehlzeit[]
+}
+export const NOTENARTEN: Record<string, string> = {
+  klassenarbeit: 'Klassenarbeit',
+  test: 'Test',
+  muendlich: 'Mündlich',
+  sonstiges: 'Sonstiges',
+}
+export type Note = {
+  id: number
+  art: string
+  bezeichnung: string
+  note: number
+  datum: string
+  freigegeben_am: string | null
+  lehrkraft_id: number | null
+  schueler: Pick<Schueler, 'id' | 'vorname' | 'nachname'>
+  fach: Pick<Fach, 'id' | 'kuerzel' | 'name'>
+  lehrkraft?: Pick<Lehrkraft, 'id' | 'kuerzel'> | null
 }
 
 export const TAGE = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa']

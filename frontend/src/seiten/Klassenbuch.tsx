@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { api, heute, type Fach, type Klasse, type KlassenbuchEintrag, type Schule } from '../api'
+import { api, heute, type Fach, type Klasse, type KlassenbuchEintrag, type Schueler, type Schule } from '../api'
 import type { Rechte } from '../rechte'
 import { Fachpunkt, Karte, Leer, Meldung, Seitenkopf } from '../design/Bausteine'
 import { useDaten } from './useDaten'
@@ -11,6 +11,9 @@ export default function Klassenbuch({ schule, rechte }: { schule: Schule; rechte
   const [klasseId, setKlasseId] = useState<number | null>(null)
   const aktiveKlasse = klasseId ?? klassen.daten[0]?.id ?? null
   const eintraege = useDaten<KlassenbuchEintrag[]>(aktiveKlasse ? `${basis}/klassen/${aktiveKlasse}/klassenbuch` : null, [])
+  // Fehlende werden aus der Klassenliste angekreuzt, ohne Grund und ohne Freitext (#121).
+  const schueler = useDaten<Schueler[]>(aktiveKlasse ? `${basis}/schueler?klasse_id=${aktiveKlasse}` : null, [])
+  const darfEntschuldigen = rechte.darf('fehlzeiten.aendern')
   const [fehler, setFehler] = useState<string | null>(null)
 
   async function speichern(e: FormEvent<HTMLFormElement>) {
@@ -25,9 +28,19 @@ export default function Klassenbuch({ schule, rechte }: { schule: Schule; rechte
         fach_id: fd.get('fach_id') ? Number(fd.get('fach_id')) : null,
         thema: fd.get('thema'),
         hausaufgaben: fd.get('hausaufgaben') || null,
-        fehlende: fd.get('fehlende') || null,
+        fehlende_schueler: fd.getAll('fehlende_schueler').map(Number),
       })
       formular.reset()
+      eintraege.neuLaden()
+    } catch (err) {
+      setFehler((err as Error).message)
+    }
+  }
+
+  async function entschuldigen(fehlzeitId: number, entschuldigt: boolean) {
+    try {
+      setFehler(null)
+      await api.put(`${basis}/fehlzeiten/${fehlzeitId}`, { entschuldigt })
       eintraege.neuLaden()
     } catch (err) {
       setFehler((err as Error).message)
@@ -60,7 +73,15 @@ export default function Klassenbuch({ schule, rechte }: { schule: Schule; rechte
         </select>
         <input name="thema" placeholder="Thema der Stunde" aria-label="Thema" required />
         <input name="hausaufgaben" placeholder="Hausaufgaben" aria-label="Hausaufgaben" />
-        <input name="fehlende" placeholder="Fehlende" aria-label="Fehlende" />
+        <fieldset className="fehlende">
+          <legend>Fehlende (kein Grund eintragen)</legend>
+          {schueler.daten.length === 0 && <span className="nebentext">Keine Schüler in dieser Klasse angelegt.</span>}
+          {schueler.daten.map((s) => (
+            <label key={s.id}>
+              <input type="checkbox" name="fehlende_schueler" value={s.id} /> {s.vorname} {s.nachname}
+            </label>
+          ))}
+        </fieldset>
         <button className="primaer">Eintragen</button>
       </form>
       </Karte>
@@ -90,7 +111,21 @@ export default function Klassenbuch({ schule, rechte }: { schule: Schule; rechte
               </td>
               <td>{e.thema}</td>
               <td>{e.hausaufgaben}</td>
-              <td>{e.fehlende}</td>
+              <td>
+                {e.fehlzeiten.map((f) => (
+                  <div key={f.id}>
+                    {f.schueler.vorname} {f.schueler.nachname}{' '}
+                    {darfEntschuldigen ? (
+                      <label className="nebentext">
+                        <input type="checkbox" checked={f.entschuldigt} onChange={(ev) => void entschuldigen(f.id, ev.target.checked)} />{' '}
+                        entschuldigt
+                      </label>
+                    ) : (
+                      f.entschuldigt && <span className="nebentext">(entschuldigt)</span>
+                    )}
+                  </div>
+                ))}
+              </td>
             </tr>
           ))}
         </tbody>

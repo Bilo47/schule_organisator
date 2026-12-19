@@ -2,9 +2,12 @@ import { useEffect, useState } from 'react'
 import { api, type Schule } from './api'
 import { Avatar, Meldung, NavEintrag, RollenBadge } from './design/Bausteine'
 import { Logo, Symbol, type Symbolname } from './design/Symbole'
-import { rechteAn, ROLLENNAMEN, type Aktion, type Ich } from './rechte'
+import { istNurSchueler, rechteAn, ROLLENNAMEN, type Aktion, type Ich } from './rechte'
+import SchuelerApp from './schueler/SchuelerApp'
 import Abrechnung from './seiten/Abrechnung'
 import Klassenbuch from './seiten/Klassenbuch'
+import Noten from './seiten/Noten'
+import SchuelerVerwaltung from './seiten/SchuelerVerwaltung'
 import Stammdaten from './seiten/Stammdaten'
 import StundenplanSeite from './seiten/StundenplanSeite'
 import VertretungSeite from './seiten/VertretungSeite'
@@ -16,6 +19,8 @@ const SEITEN: Record<string, { titel: string; recht: Aktion; symbol: Symbolname 
   stundenplan: { titel: 'Stundenplan', recht: 'stundenplan.lesen', symbol: 'stundenplan' },
   vertretung: { titel: 'Vertretung', recht: 'vertretung.lesen', symbol: 'vertretung' },
   klassenbuch: { titel: 'Klassenbuch', recht: 'klassenbuch.lesen', symbol: 'klassenbuch' },
+  noten: { titel: 'Noten', recht: 'noten.lesen', symbol: 'noten' },
+  schueler: { titel: 'Schüler', recht: 'schueler.aendern', symbol: 'person' },
   stammdaten: { titel: 'Stammdaten', recht: 'lehrkraefte.lesen', symbol: 'stammdaten' },
   abrechnung: { titel: 'Abrechnung', recht: 'abrechnung.lesen', symbol: 'abrechnung' },
 }
@@ -49,6 +54,9 @@ export default function App({ abmelden }: { abmelden?: () => void }) {
   const hauptrolle = rechte?.rollen[0]
   const rollentext = rechte && rechte.rollen.length > 0 ? rechte.rollen.map((r) => ROLLENNAMEN[r]).join(', ') : ich?.betreiber ? 'Betreiber' : ''
   const name = ich ? (ich.name ?? ich.benutzername) : ''
+
+  // Rollenweiche (#102): Schüler bekommen ihre eigene App, die Verwaltung wird gar nicht erst gezeigt.
+  if (ich && istNurSchueler(ich)) return <SchuelerApp abmelden={abmelden} />
 
   return (
     <div className="rahmen">
@@ -128,6 +136,8 @@ export default function App({ abmelden }: { abmelden?: () => void }) {
           {schule && rechte && aktuelleSeite === 'vertretung' && <VertretungSeite schule={schule} rechte={rechte} />}
           {schule && rechte && aktuelleSeite === 'klassenbuch' && <Klassenbuch schule={schule} rechte={rechte} />}
           {schule && rechte && aktuelleSeite === 'abrechnung' && <Abrechnung schule={schule} />}
+          {schule && rechte && aktuelleSeite === 'noten' && <Noten schule={schule} rechte={rechte} />}
+          {schule && rechte && aktuelleSeite === 'schueler' && <SchuelerVerwaltung schule={schule} />}
         </main>
       </div>
     </div>

@@ -12,7 +12,7 @@ class ZugangController extends Controller
 {
     public function index(Schule $schule)
     {
-        return $schule->zugaenge()->with('lehrkraft:id,kuerzel')->orderBy('benutzername')->get();
+        return $schule->zugaenge()->with(['lehrkraft:id,kuerzel', 'schueler:id,vorname,nachname,klasse_id'])->orderBy('benutzername')->get();
     }
 
     public function store(Request $request, Schule $schule)
@@ -21,10 +21,14 @@ class ZugangController extends Controller
             'benutzername' => ['required', 'string', 'max:100', 'regex:/^[A-Za-z0-9._@-]+$/'],
             'rolle' => ['required', Rule::in(config('rechte.rollen'))],
             'lehrkraft_id' => ['nullable', 'required_if:rolle,lehrkraft', Rule::exists('lehrkraefte', 'id')->where('schule_id', $schule->id)],
+            'schueler_id' => ['nullable', 'required_if:rolle,schueler', Rule::exists('schueler', 'id')->where('schule_id', $schule->id)],
         ]);
         $zugang = $schule->zugaenge()->firstOrCreate(
             ['benutzername' => $daten['benutzername'], 'rolle' => $daten['rolle']],
-            ['lehrkraft_id' => $daten['lehrkraft_id'] ?? null],
+            [
+                'lehrkraft_id' => $daten['rolle'] === 'lehrkraft' ? $daten['lehrkraft_id'] : null,
+                'schueler_id' => $daten['rolle'] === 'schueler' ? $daten['schueler_id'] : null,
+            ],
         );
 
         return response()->json($zugang, 201);

@@ -385,3 +385,26 @@ main {
 .spalten > aside .meldung {
   margin: 0;
 }
+
+fieldset.fehlende {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--a1) var(--a3);
+  border: 1px solid var(--rand-feld);
+  border-radius: var(--ecke-feld);
+  margin: 0;
+  padding: var(--a2) var(--a3);
+  font-size: 14px;
+}
+
+fieldset.fehlende legend {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-mittel);
+  padding: 0 var(--a1);
+}
+
+fieldset.fehlende input {
+  min-height: auto;
+}

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\Anmeldung;
+use App\Http\Middleware\NurSchueler;
 use App\Http\Middleware\Recht;
 use App\Http\Middleware\Sicherheitsheader;
 use Illuminate\Foundation\Application;
@@ -21,6 +22,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'anmeldung' => Anmeldung::class,
             'recht' => Recht::class,
+            'schueler' => NurSchueler::class,
         ]);
         $middleware->append(Sicherheitsheader::class);
         $middleware->api(append: [ThrottleRequests::class.':api']);

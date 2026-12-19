@@ -15,6 +15,10 @@ const PFADE = {
   kreuz: 'M6 6l12 12M18 6 6 18',
   plus: 'M12 5v14M5 12h14',
   menue: 'M4 7h16M4 12h16M4 17h16',
+  heute: 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',
+  noten: 'M4 20V10M10 20V4M16 20v-7M22 20H2',
+  person: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0',
+  fehlzeiten: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2',
 } as const
 
 export type Symbolname = keyof typeof PFADE
