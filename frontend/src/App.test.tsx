@@ -25,7 +25,8 @@ describe('App', () => {
     vi.stubGlobal('fetch', apiMock({ '/status': { version: '0.1.0' }, '/me': planer, '/schulen': [schule] }))
     render(<App />)
     expect(screen.getByRole('heading', { name: 'Schul-Organisator' })).toBeInTheDocument()
-    expect(await screen.findByText(/Paula Planer \(Stundenplaner\)/)).toBeInTheDocument()
+    expect(await screen.findByText('Paula Planer')).toBeInTheDocument()
+    expect(screen.getByRole('navigation', { name: 'Hauptnavigation' })).toBeInTheDocument()
     expect(await screen.findByText('Backend erreichbar (Version 0.1.0)')).toBeInTheDocument()
     expect(await screen.findByRole('button', { name: 'Plan automatisch erstellen' })).toBeInTheDocument()
 
@@ -77,6 +78,7 @@ describe('App', () => {
     }))
     render(<App />)
     expect(await screen.findByText(/Plan ohne Konflikte erstellt in 9 Sekunden/)).toBeInTheDocument()
-    expect(await screen.findByText('MA')).toBeInTheDocument()
+    expect(await screen.findByText('Mathematik')).toBeInTheDocument()
+    expect(screen.getByText('WEB · A101')).toBeInTheDocument()
   })
 })

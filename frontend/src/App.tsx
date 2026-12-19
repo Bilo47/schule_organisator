@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api, type Schule } from './api'
+import { Avatar, Meldung, NavEintrag, RollenBadge } from './design/Bausteine'
+import { Logo, Symbol, type Symbolname } from './design/Symbole'
 import { rechteAn, ROLLENNAMEN, type Aktion, type Ich } from './rechte'
 import Abrechnung from './seiten/Abrechnung'
 import Klassenbuch from './seiten/Klassenbuch'
@@ -10,12 +12,12 @@ import VertretungSeite from './seiten/VertretungSeite'
 type BackendStatus = { state: 'laden' } | { state: 'ok'; version: string } | { state: 'fehler' }
 
 // Jede Seite erscheint nur, wenn die Rolle sie lesen darf (Rollenkonzept, #73).
-const SEITEN: Record<string, { titel: string; recht: Aktion }> = {
-  stammdaten: { titel: 'Stammdaten', recht: 'lehrkraefte.lesen' },
-  stundenplan: { titel: 'Stundenplan', recht: 'stundenplan.lesen' },
-  vertretung: { titel: 'Vertretung', recht: 'vertretung.lesen' },
-  klassenbuch: { titel: 'Klassenbuch', recht: 'klassenbuch.lesen' },
-  abrechnung: { titel: 'Abrechnung', recht: 'abrechnung.lesen' },
+const SEITEN: Record<string, { titel: string; recht: Aktion; symbol: Symbolname }> = {
+  stundenplan: { titel: 'Stundenplan', recht: 'stundenplan.lesen', symbol: 'stundenplan' },
+  vertretung: { titel: 'Vertretung', recht: 'vertretung.lesen', symbol: 'vertretung' },
+  klassenbuch: { titel: 'Klassenbuch', recht: 'klassenbuch.lesen', symbol: 'klassenbuch' },
+  stammdaten: { titel: 'Stammdaten', recht: 'lehrkraefte.lesen', symbol: 'stammdaten' },
+  abrechnung: { titel: 'Abrechnung', recht: 'abrechnung.lesen', symbol: 'abrechnung' },
 }
 
 export default function App({ abmelden }: { abmelden?: () => void }) {
@@ -44,61 +46,90 @@ export default function App({ abmelden }: { abmelden?: () => void }) {
   const rechte = ich && schule ? rechteAn(ich, schule.id) : null
   const sichtbar = rechte ? Object.keys(SEITEN).filter((s) => rechte.darf(SEITEN[s].recht)) : []
   const aktuelleSeite = sichtbar.includes(seite) ? seite : sichtbar[0]
+  const hauptrolle = rechte?.rollen[0]
+  const rollentext = rechte && rechte.rollen.length > 0 ? rechte.rollen.map((r) => ROLLENNAMEN[r]).join(', ') : ich?.betreiber ? 'Betreiber' : ''
+  const name = ich ? (ich.name ?? ich.benutzername) : ''
 
   return (
-    <>
-      <header>
-        <h1>Schul-Organisator</h1>
-        {schulen.length > 1 && (
-          <select aria-label="Schule" value={schuleId ?? ''} onChange={(e) => setSchuleId(Number(e.target.value))}>
-            {schulen.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name}
-              </option>
+    <div className="rahmen">
+      <aside className="seitenleiste">
+        <div className="marke">
+          <Logo />
+          <div>
+            <h1>Schul-Organisator</h1>
+            {schulen.length > 1 ? (
+              <select aria-label="Schule" value={schuleId ?? ''} onChange={(e) => setSchuleId(Number(e.target.value))}>
+                {schulen.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              schule && <span className="marke-schule">{schule.name}</span>
+            )}
+          </div>
+        </div>
+
+        <nav className="hauptnavigation" aria-label="Hauptnavigation">
+          {schule &&
+            sichtbar.map((s) => (
+              <NavEintrag
+                key={s}
+                symbol={SEITEN[s].symbol}
+                text={SEITEN[s].titel}
+                aktiv={s === aktuelleSeite}
+                onClick={() => setSeite(s)}
+              />
             ))}
-          </select>
-        )}
-        {schule && schulen.length === 1 && <span className="schulname">{schule.name}</span>}
+        </nav>
+
         {ich && (
-          <span className="benutzer">
-            {ich.name ?? ich.benutzername}
-            {rechte && rechte.rollen.length > 0 && ` (${rechte.rollen.map((r) => ROLLENNAMEN[r]).join(', ')})`}
+          <div className="person">
+            <Avatar name={name} rolle={hauptrolle ?? (ich.betreiber ? 'betreiber' : undefined)} />
+            <div>
+              <div className="person-name">{name}</div>
+              {rollentext && <div className="person-rolle">{rollentext}</div>}
+            </div>
             {abmelden && (
-              <button className="klein" onClick={abmelden}>
-                Abmelden
+              <button className="leise klein symbol" onClick={abmelden} aria-label="Abmelden" title="Abmelden">
+                <Symbol name="abmelden" />
               </button>
             )}
-          </span>
+          </div>
         )}
-        <p role="status" className="status">
-          {status.state === 'laden' && 'Verbinde mit dem Backend …'}
-          {status.state === 'ok' && `Backend erreichbar (Version ${status.version})`}
-          {status.state === 'fehler' && 'Backend nicht erreichbar'}
-        </p>
-      </header>
-      {schule && sichtbar.length > 0 && (
-        <nav>
-          {sichtbar.map((s) => (
-            <button key={s} className={s === aktuelleSeite ? 'aktiv' : ''} onClick={() => setSeite(s)}>
-              {SEITEN[s].titel}
-            </button>
-          ))}
-        </nav>
-      )}
-      <main>
-        {ich && schulen.length === 0 && (
-          <p>
-            {ich.betreiber
-              ? 'Noch keine Schule angelegt. Für Demo-Daten im Ordner backend/ ausführen: php artisan db:seed'
-              : 'Ihr Zugang ist noch keiner Schule zugeordnet. Bitte wenden Sie sich an den Schul-Admin.'}
+      </aside>
+
+      <div className="inhalt">
+        <div className="kopfleiste">
+          <p role="status" className={`verbindung verbindung-${status.state}`}>
+            {status.state === 'laden' && 'Verbinde mit dem Backend …'}
+            {status.state === 'ok' && `Backend erreichbar (Version ${status.version})`}
+            {status.state === 'fehler' && 'Backend nicht erreichbar'}
           </p>
-        )}
-        {schule && rechte && aktuelleSeite === 'stammdaten' && <Stammdaten schule={schule} rechte={rechte} />}
-        {schule && rechte && aktuelleSeite === 'stundenplan' && <StundenplanSeite schule={schule} rechte={rechte} />}
-        {schule && rechte && aktuelleSeite === 'vertretung' && <VertretungSeite schule={schule} rechte={rechte} />}
-        {schule && rechte && aktuelleSeite === 'klassenbuch' && <Klassenbuch schule={schule} rechte={rechte} />}
-        {schule && rechte && aktuelleSeite === 'abrechnung' && <Abrechnung schule={schule} />}
-      </main>
-    </>
+          {ich && rollentext && (
+            <>
+              <span>Angemeldet als</span>
+              <RollenBadge rolle={hauptrolle ?? 'betreiber'}>{rollentext}</RollenBadge>
+            </>
+          )}
+        </div>
+
+        <main>
+          {ich && schulen.length === 0 && (
+            <Meldung ton="info" titel={ich.betreiber ? 'Noch keine Schule angelegt' : 'Noch keiner Schule zugeordnet'}>
+              {ich.betreiber
+                ? 'Für Demo-Daten im Ordner backend/ ausführen: php artisan db:seed'
+                : 'Ihr Zugang ist noch keiner Schule zugeordnet. Bitte wenden Sie sich an den Schul-Admin.'}
+            </Meldung>
+          )}
+          {schule && rechte && aktuelleSeite === 'stammdaten' && <Stammdaten schule={schule} rechte={rechte} />}
+          {schule && rechte && aktuelleSeite === 'stundenplan' && <StundenplanSeite schule={schule} rechte={rechte} />}
+          {schule && rechte && aktuelleSeite === 'vertretung' && <VertretungSeite schule={schule} rechte={rechte} />}
+          {schule && rechte && aktuelleSeite === 'klassenbuch' && <Klassenbuch schule={schule} rechte={rechte} />}
+          {schule && rechte && aktuelleSeite === 'abrechnung' && <Abrechnung schule={schule} />}
+        </main>
+      </div>
+    </div>
   )
 }
