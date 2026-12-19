@@ -15,6 +15,8 @@ const PFADE = {
   kreuz: 'M6 6l12 12M18 6 6 18',
   plus: 'M12 5v14M5 12h14',
   menue: 'M4 7h16M4 12h16M4 17h16',
+  haus: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z',
+  haken: 'M5 12.5l4.5 4.5L19 7.5',
 } as const
 
 export type Symbolname = keyof typeof PFADE

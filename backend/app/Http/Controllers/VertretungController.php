@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Schule;
 use App\Models\Vertretung;
 use App\Notifications\VertretungMitteilung;
+use App\Services\Benachrichtiger;
 use App\Services\VertretungsPlaner;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
@@ -23,7 +24,7 @@ class VertretungController extends Controller
         return $planer->bedarf($schule, $request->date('datum'));
     }
 
-    public function store(Request $request, Schule $schule, VertretungsPlaner $planer)
+    public function store(Request $request, Schule $schule, VertretungsPlaner $planer, Benachrichtiger $benachrichtiger)
     {
         $daten = $request->validate([
             'planstunde_id' => ['required', 'integer'],
@@ -72,14 +73,30 @@ class VertretungController extends Controller
             $vertretung->update(['benachrichtigt_am' => now()]);
         }
 
+        if ($vertretung->art === Vertretung::VERTRETUNG) {
+            $benachrichtiger->anLehrkraft($schule, $vertretung->vertretung_lehrkraft_id, 'vertretung_neu',
+                'Neue Vertretung: '.self::stundeText($vertretung), 'Bitte in „Mein Tag“ ansehen.', 'meintag');
+        }
+
         return response()->json($vertretung->load('vertretungLehrkraft:id,kuerzel,vorname,nachname'), 201);
     }
 
     /** Nimmt eine Regelung zurück. Der Eintrag bleibt für die Nachvollziehbarkeit gespeichert (weich gelöscht). */
-    public function destroy(Schule $schule, Vertretung $vertretung)
+    public function destroy(Schule $schule, Vertretung $vertretung, Benachrichtiger $benachrichtiger)
     {
         $vertretung->delete();
+        $benachrichtiger->anLehrkraft($schule, $vertretung->vertretung_lehrkraft_id, 'vertretung_entfernt',
+            'Vertretung zurückgenommen: '.self::stundeText($vertretung), null, 'meintag');
 
         return response()->noContent();
+    }
+
+    /** z. B. "Mo, 11.01., 3. Stunde, 7a Deutsch" */
+    private static function stundeText(Vertretung $v): string
+    {
+        $p = $v->planstunde()->with(['unterricht.klasse:id,name', 'unterricht.fach:id,name'])->first();
+
+        return $v->datum->locale('de')->isoFormat('dd, DD.MM.').', '.$p->stunde.'. Stunde, '
+            .$p->unterricht->klasse->name.' '.$p->unterricht->fach->name;
     }
 }

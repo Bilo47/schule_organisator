@@ -3,6 +3,7 @@
 namespace App\Jobs;
 
 use App\Models\Stundenplan;
+use App\Services\Benachrichtiger;
 use App\Services\SolverClient;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -77,6 +78,10 @@ class StundenplanBerechnen implements ShouldQueue
                 'aktiv' => $aktivieren,
             ]);
         });
+
+        app(Benachrichtiger::class)->anRollen($schule, ['stundenplaner'], 'plan_fertig',
+            $plan->machbar ? 'Neuer Stundenplan ist fertig' : 'Stundenplan fertig, aber mit Konflikten',
+            $plan->aktiv ? 'Er wurde automatisch aktiviert.' : 'Bitte prüfen und aktivieren.', 'stundenplan');
     }
 
     public function failed(?Throwable $fehler): void
@@ -87,5 +92,7 @@ class StundenplanBerechnen implements ShouldQueue
             'status' => Stundenplan::FEHLER,
             'fehlermeldung' => 'Der Stundenplan-Generator ist gerade nicht erreichbar oder hat einen Fehler gemeldet. Bitte später erneut versuchen.',
         ]);
+        app(Benachrichtiger::class)->anRollen($this->stundenplan->schule, ['stundenplaner'], 'plan_fehler',
+            'Stundenplan konnte nicht erstellt werden', 'Bitte später erneut versuchen.', 'stundenplan');
     }
 }

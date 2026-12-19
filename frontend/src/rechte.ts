@@ -32,6 +32,9 @@ const AKTIONEN = {
   'abrechnung.lesen': ['schulleitung', 'stundenplaner', 'sekretariat', 'lehrkraft'],
   'klassenbuch.lesen': ['schulleitung', 'lehrkraft'],
   'klassenbuch.aendern': ['lehrkraft'],
+  'uebersicht.lesen': VERWALTUNG,
+  'meintag.lesen': ['lehrkraft'],
+  'benachrichtigungen.lesen': ALLE,
 } satisfies Record<string, Rolle[]>
 
 export type Aktion = keyof typeof AKTIONEN

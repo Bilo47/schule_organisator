@@ -4,15 +4,21 @@ import { Avatar, Meldung, NavEintrag, RollenBadge } from './design/Bausteine'
 import { Logo, Symbol, type Symbolname } from './design/Symbole'
 import { rechteAn, ROLLENNAMEN, type Aktion, type Ich } from './rechte'
 import Abrechnung from './seiten/Abrechnung'
+import Glocke from './seiten/Glocke'
 import Klassenbuch from './seiten/Klassenbuch'
+import MeinTag from './seiten/MeinTag'
 import Stammdaten from './seiten/Stammdaten'
 import StundenplanSeite from './seiten/StundenplanSeite'
+import Uebersicht from './seiten/Uebersicht'
 import VertretungSeite from './seiten/VertretungSeite'
 
 type BackendStatus = { state: 'laden' } | { state: 'ok'; version: string } | { state: 'fehler' }
 
 // Jede Seite erscheint nur, wenn die Rolle sie lesen darf (Rollenkonzept, #73).
+// Die erste sichtbare Seite ist die Startseite: Übersicht für die Verwaltung, Mein Tag für Lehrkräfte.
 const SEITEN: Record<string, { titel: string; recht: Aktion; symbol: Symbolname }> = {
+  uebersicht: { titel: 'Übersicht', recht: 'uebersicht.lesen', symbol: 'uebersicht' },
+  meintag: { titel: 'Mein Tag', recht: 'meintag.lesen', symbol: 'haus' },
   stundenplan: { titel: 'Stundenplan', recht: 'stundenplan.lesen', symbol: 'stundenplan' },
   vertretung: { titel: 'Vertretung', recht: 'vertretung.lesen', symbol: 'vertretung' },
   klassenbuch: { titel: 'Klassenbuch', recht: 'klassenbuch.lesen', symbol: 'klassenbuch' },
@@ -25,7 +31,7 @@ export default function App({ abmelden }: { abmelden?: () => void }) {
   const [ich, setIch] = useState<Ich | null>(null)
   const [schulen, setSchulen] = useState<Schule[]>([])
   const [schuleId, setSchuleId] = useState<number | null>(null)
-  const [seite, setSeite] = useState('stundenplan')
+  const [seite, setSeite] = useState('')
 
   useEffect(() => {
     api
@@ -113,6 +119,7 @@ export default function App({ abmelden }: { abmelden?: () => void }) {
               <RollenBadge rolle={hauptrolle ?? 'betreiber'}>{rollentext}</RollenBadge>
             </>
           )}
+          {schule && rechte?.darf('benachrichtigungen.lesen') && <Glocke key={schule.id} schuleId={schule.id} oeffne={setSeite} />}
         </div>
 
         <main>
@@ -123,6 +130,10 @@ export default function App({ abmelden }: { abmelden?: () => void }) {
                 : 'Ihr Zugang ist noch keiner Schule zugeordnet. Bitte wenden Sie sich an den Schul-Admin.'}
             </Meldung>
           )}
+          {schule && rechte && aktuelleSeite === 'uebersicht' && (
+            <Uebersicht schule={schule} rechte={rechte} name={name} oeffne={setSeite} />
+          )}
+          {schule && rechte && aktuelleSeite === 'meintag' && <MeinTag schule={schule} rechte={rechte} name={name} />}
           {schule && rechte && aktuelleSeite === 'stammdaten' && <Stammdaten schule={schule} rechte={rechte} />}
           {schule && rechte && aktuelleSeite === 'stundenplan' && <StundenplanSeite schule={schule} rechte={rechte} />}
           {schule && rechte && aktuelleSeite === 'vertretung' && <VertretungSeite schule={schule} rechte={rechte} />}

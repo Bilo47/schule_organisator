@@ -96,6 +96,66 @@ export type KlassenbuchEintrag = {
   fach: Pick<Fach, 'id' | 'kuerzel'> | null
 }
 
+type LehrkraftKurz = Pick<Lehrkraft, 'id' | 'kuerzel' | 'vorname' | 'nachname'>
+
+/** Startseite der Verwaltung (GET /schulen/{id}/uebersicht). */
+export type Uebersicht = {
+  datum: string
+  kennzahlen: {
+    vertretungen: number
+    offen: number
+    abwesend: number
+    lehrkraefte: number
+    ausfallquote: number | null
+    ausfallquote_vorwoche: number | null
+  }
+  stundenplan: {
+    aktiv: { id: number; machbar: boolean; harte_verstoesse: number | null; erstellt_am: string | null } | null
+    berechnung_laeuft: boolean
+  }
+  vertretungen: { planstunde: Planstunde; vertretung: Vertretung | null }[]
+  abwesend: { lehrkraft: LehrkraftKurz; von: string; bis: string }[]
+  aufgaben: { art: string; dringend: boolean; titel: string; text: string; seite: string; knopf: string }[]
+  versendet: { zeit: string; klasse: string; text: string }[]
+}
+
+/** Eine Stunde in „Mein Tag“ der Lehrkraft. */
+export type MeineStunde = {
+  planstunde_id: number
+  stunde: number
+  beginn: string | null
+  ende: string | null
+  klasse: Pick<Klasse, 'id' | 'name'>
+  fach: Pick<Fach, 'id' | 'kuerzel' | 'name'>
+  raum: Pick<Raum, 'id' | 'name'> | null
+  art: 'unterricht' | 'vertretung'
+  fuer: string | null
+  vertreten_durch: string | null
+  status: null | 'entfaellt' | 'vertreten' | 'ungeregelt'
+  klassenbuch: { id: number; thema: string; hausaufgaben: string | null } | null
+  eintrag_offen: boolean
+}
+
+export type MeinTag = {
+  datum: string
+  abwesend: boolean
+  stunden: MeineStunde[]
+  zusatzstunden_im_monat: number
+  ausgefallen_im_monat: number
+  offene_eintraege: number
+  zeitraster?: Record<string, string>
+}
+
+export type Benachrichtigung = {
+  id: number
+  art: string
+  titel: string
+  text: string | null
+  seite: string | null
+  gelesen_am: string | null
+  created_at: string
+}
+
 export const TAGE = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa']
 
 export class ApiFehler extends Error {}

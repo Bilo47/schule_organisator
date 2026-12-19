@@ -39,5 +39,10 @@ return [
 
         'klassenbuch.lesen' => ['schulleitung', 'lehrkraft'],
         'klassenbuch.aendern' => ['lehrkraft'],
+
+        // Startseiten und Glocke
+        'uebersicht.lesen' => $verwaltung,
+        'meintag.lesen' => ['lehrkraft'],
+        'benachrichtigungen.lesen' => [...$verwaltung, 'lehrkraft'],
     ],
 ];
