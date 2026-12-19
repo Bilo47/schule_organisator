@@ -3,6 +3,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 
 const schule = { id: 1, name: 'Demo-Schule', tage_pro_woche: 5, stunden_pro_tag: 8 }
+const planer = { benutzername: 'planer', name: 'Paula Planer', betreiber: false, zugaenge: [{ schule_id: 1, rolle: 'stundenplaner', lehrkraft_id: null }] }
+const lehrerin = { benutzername: 'lehrkraft', name: 'Clara Weber', betreiber: false, zugaenge: [{ schule_id: 1, rolle: 'lehrkraft', lehrkraft_id: 3 }] }
 
 function antwort(daten: unknown) {
   return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(daten) })
@@ -20,9 +22,10 @@ describe('App', () => {
   afterEach(() => vi.unstubAllGlobals())
 
   it('zeigt den Backend-Status und die Navigation', async () => {
-    vi.stubGlobal('fetch', apiMock({ '/status': { version: '0.1.0' }, '/schulen': [schule] }))
+    vi.stubGlobal('fetch', apiMock({ '/status': { version: '0.1.0' }, '/me': planer, '/schulen': [schule] }))
     render(<App />)
     expect(screen.getByRole('heading', { name: 'Schul-Organisator' })).toBeInTheDocument()
+    expect(await screen.findByText(/Paula Planer \(Stundenplaner\)/)).toBeInTheDocument()
     expect(await screen.findByText('Backend erreichbar (Version 0.1.0)')).toBeInTheDocument()
     expect(await screen.findByRole('button', { name: 'Plan automatisch erstellen' })).toBeInTheDocument()
 
@@ -35,6 +38,21 @@ describe('App', () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')))
     render(<App />)
     expect(await screen.findByText('Backend nicht erreichbar')).toBeInTheDocument()
+  })
+
+  it('zeigt einer Lehrkraft nur ihre Seiten und keine Planerstellung', async () => {
+    const fetchMock = apiMock({ '/status': { version: '0.1.0' }, '/me': lehrerin, '/schulen': [schule] })
+    vi.stubGlobal('fetch', fetchMock)
+    render(<App />)
+    expect(await screen.findByRole('button', { name: 'Klassenbuch' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Stammdaten' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Plan automatisch erstellen' })).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Vertretung' }))
+    expect(await screen.findByRole('heading', { name: 'Mich abwesend melden' })).toBeInTheDocument()
+    expect(screen.queryByLabelText('Grund')).not.toBeInTheDocument()
+    // Die Liste aller Lehrkräfte wird für Lehrkräfte gar nicht erst geladen.
+    expect(fetchMock.mock.calls.some(([url]) => url.includes('/lehrkraefte'))).toBe(false)
   })
 
   it('zeigt einen fertigen Plan im Wochenraster', async () => {
@@ -52,6 +70,7 @@ describe('App', () => {
     }
     vi.stubGlobal('fetch', apiMock({
       '/status': { version: '0.1.0' },
+      '/me': planer,
       '/schulen': [schule],
       '/schulen/1/stundenplaene': [plan],
       '/schulen/1/stundenplaene/7': { ...plan, planstunden: [stunde] },

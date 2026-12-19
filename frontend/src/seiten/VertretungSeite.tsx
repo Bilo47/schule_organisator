@@ -1,14 +1,17 @@
 import { useState, type FormEvent } from 'react'
-import { api, heute, TAGE, type Abwesenheit, type Bedarf, type Lehrkraft, type Schule } from '../api'
+import { api, bestaetigt, heute, TAGE, type Abwesenheit, type Bedarf, type Lehrkraft, type Schule } from '../api'
+import type { Rechte } from '../rechte'
 import { useDaten } from './useDaten'
 
-const GRUENDE = ['krank', 'fortbildung', 'klassenfahrt', 'sonstiges']
-
-export default function VertretungSeite({ schule }: { schule: Schule }) {
+// Gründe für Abwesenheiten werden bewusst nicht erfasst (Datenschutz: Gesundheitsdaten).
+export default function VertretungSeite({ schule, rechte }: { schule: Schule; rechte: Rechte }) {
   const basis = `/schulen/${schule.id}`
   const [datum, setDatum] = useState(heute())
   const [fehler, setFehler] = useState<string | null>(null)
-  const lehrkraefte = useDaten<Lehrkraft[]>(`${basis}/lehrkraefte`, [])
+  const darfMelden = rechte.darf('abwesenheit.melden')
+  const darfRegeln = rechte.darf('vertretung.aendern')
+  // Lehrkräfte melden nur sich selbst und sehen die Liste aller Kolleginnen und Kollegen nicht.
+  const lehrkraefte = useDaten<Lehrkraft[]>(darfMelden && !rechte.nurLehrkraft ? `${basis}/lehrkraefte` : null, [])
   const abwesenheiten = useDaten<Abwesenheit[]>(`${basis}/abwesenheiten?datum=${datum}`, [])
   const bedarf = useDaten<Bedarf[]>(`${basis}/vertretungsplan?datum=${datum}`, [])
 
@@ -28,10 +31,9 @@ export default function VertretungSeite({ schule }: { schule: Schule }) {
     const fd = new FormData(e.currentTarget)
     ausfuehren(() =>
       api.post(`${basis}/abwesenheiten`, {
-        lehrkraft_id: Number(fd.get('lehrkraft_id')),
+        lehrkraft_id: rechte.nurLehrkraft ? rechte.lehrkraftId : Number(fd.get('lehrkraft_id')),
         von: fd.get('von'),
         bis: fd.get('bis'),
-        grund: fd.get('grund'),
       }),
     )
   }
@@ -53,24 +55,25 @@ export default function VertretungSeite({ schule }: { schule: Schule }) {
         <span className="hinweis">{wochentag >= 1 && wochentag <= 6 ? TAGE[wochentag - 1] : 'Sonntag'}</span>
       </div>
 
-      <h3>Abwesenheit melden</h3>
+      {darfMelden && (rechte.lehrkraftId !== null || !rechte.nurLehrkraft) && (
+      <>
+      <h3>{rechte.nurLehrkraft ? 'Mich abwesend melden' : 'Abwesenheit melden'}</h3>
       <form className="zeile" onSubmit={abwesenheitMelden}>
-        <select name="lehrkraft_id" aria-label="Lehrkraft" required>
-          {lehrkraefte.daten.map((l) => (
-            <option key={l.id} value={l.id}>
-              {l.kuerzel} – {l.vorname} {l.nachname}
-            </option>
-          ))}
-        </select>
+        {!rechte.nurLehrkraft && (
+          <select name="lehrkraft_id" aria-label="Lehrkraft" required>
+            {lehrkraefte.daten.map((l) => (
+              <option key={l.id} value={l.id}>
+                {l.kuerzel} – {l.vorname} {l.nachname}
+              </option>
+            ))}
+          </select>
+        )}
         <input name="von" type="date" defaultValue={datum} aria-label="von" required />
         <input name="bis" type="date" defaultValue={datum} aria-label="bis" required />
-        <select name="grund" aria-label="Grund">
-          {GRUENDE.map((g) => (
-            <option key={g}>{g}</option>
-          ))}
-        </select>
         <button className="primaer">Melden</button>
       </form>
+      </>
+      )}
       {fehler && <p className="fehler">{fehler}</p>}
 
       {abwesenheiten.daten.length > 0 && (
@@ -78,10 +81,18 @@ export default function VertretungSeite({ schule }: { schule: Schule }) {
           Abwesend:{' '}
           {abwesenheiten.daten.map((a) => (
             <span key={a.id}>
-              {a.lehrkraft.kuerzel} ({a.grund}, bis {new Date(a.bis).toLocaleDateString('de-DE')}){' '}
-              <button onClick={() => ausfuehren(() => api.delete(`${basis}/abwesenheiten/${a.id}`))} aria-label={`Abwesenheit ${a.lehrkraft.kuerzel} löschen`}>
-                ×
-              </button>{' '}
+              {a.lehrkraft.kuerzel} (bis {new Date(a.bis).toLocaleDateString('de-DE')}){' '}
+              {darfMelden && (!rechte.nurLehrkraft || a.lehrkraft.id === rechte.lehrkraftId) && (
+                <button
+                  onClick={() =>
+                    bestaetigt(`Abwesenheit von ${a.lehrkraft.kuerzel} löschen?`) &&
+                    ausfuehren(() => api.delete(`${basis}/abwesenheiten/${a.id}`))
+                  }
+                  aria-label={`Abwesenheit ${a.lehrkraft.kuerzel} löschen`}
+                >
+                  ×
+                </button>
+              )}{' '}
             </span>
           ))}
         </p>
@@ -99,8 +110,19 @@ export default function VertretungSeite({ schule }: { schule: Schule }) {
             <p>
               {v.art === 'ausfall' ? 'Fällt aus.' : `Vertretung durch ${v.vertretung_lehrkraft?.kuerzel}.`}{' '}
               {v.benachrichtigt_am && <span className="hinweis">Klasse wurde benachrichtigt.</span>}{' '}
-              <button onClick={() => ausfuehren(() => api.delete(`${basis}/vertretungen/${v.id}`))}>Zurücknehmen</button>
+              {darfRegeln && (
+                <button
+                  onClick={() =>
+                    bestaetigt('Vertretung zurücknehmen? Die Klasse wurde eventuell schon benachrichtigt.') &&
+                    ausfuehren(() => api.delete(`${basis}/vertretungen/${v.id}`))
+                  }
+                >
+                  Zurücknehmen
+                </button>
+              )}
             </p>
+          ) : !darfRegeln ? (
+            <p className="hinweis">Noch nicht geregelt.</p>
           ) : (
             <div className="vorschlaege">
               {vorschlaege.map((s) => (

@@ -1,8 +1,9 @@
 import { useState, type FormEvent } from 'react'
 import { api, heute, type Fach, type Klasse, type KlassenbuchEintrag, type Schule } from '../api'
+import type { Rechte } from '../rechte'
 import { useDaten } from './useDaten'
 
-export default function Klassenbuch({ schule }: { schule: Schule }) {
+export default function Klassenbuch({ schule, rechte }: { schule: Schule; rechte: Rechte }) {
   const basis = `/schulen/${schule.id}`
   const klassen = useDaten<Klasse[]>(`${basis}/klassen`, [])
   const faecher = useDaten<Fach[]>(`${basis}/faecher`, [])
@@ -44,6 +45,7 @@ export default function Klassenbuch({ schule }: { schule: Schule }) {
           ))}
         </select>
       </div>
+      {rechte.darf('klassenbuch.aendern') && (
       <form className="zeile" onSubmit={speichern}>
         <input name="datum" type="date" defaultValue={heute()} aria-label="Datum" required />
         <input name="stunde" type="number" min={1} max={schule.stunden_pro_tag} defaultValue={1} aria-label="Stunde" required />
@@ -60,6 +62,7 @@ export default function Klassenbuch({ schule }: { schule: Schule }) {
         <input name="fehlende" placeholder="Fehlende" aria-label="Fehlende" />
         <button className="primaer">Eintragen</button>
       </form>
+      )}
       {fehler && <p className="fehler">{fehler}</p>}
       <table>
         <thead>

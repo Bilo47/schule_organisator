@@ -1,11 +1,14 @@
 import { useState, type FormEvent } from 'react'
-import { api, TAGE, type Fach, type Klasse, type Lehrkraft, type Raum, type Schule, type Unterricht } from '../api'
+import { api, bestaetigt, RAUMARTEN, TAGE, type Fach, type Klasse, type Lehrkraft, type Raum, type Schule, type Unterricht } from '../api'
+import type { Rechte } from '../rechte'
 import { useDaten } from './useDaten'
 
 const TABS = ['Lehrkräfte', 'Fächer', 'Klassen', 'Räume', 'Stundentafel'] as const
 type Tab = (typeof TABS)[number]
 
-export default function Stammdaten({ schule }: { schule: Schule }) {
+export default function Stammdaten({ schule, rechte }: { schule: Schule; rechte: Rechte }) {
+  const darfAendern = rechte.darf('stammdaten.aendern')
+  const darfLehrkraefte = rechte.darf('lehrkraefte.aendern')
   const [tab, setTab] = useState<Tab>('Lehrkräfte')
   const basis = `/schulen/${schule.id}`
   const faecher = useDaten<Fach[]>(`${basis}/faecher`, [])
@@ -24,7 +27,8 @@ export default function Stammdaten({ schule }: { schule: Schule }) {
       setFehler((e as Error).message)
     }
   }
-  const loeschen = (pfad: string, danach: () => void) => ausfuehren(() => api.delete(pfad), danach)
+  const loeschen = (pfad: string, was: string, danach: () => void) =>
+    bestaetigt(`${was} wirklich löschen?`) && ausfuehren(() => api.delete(pfad), danach)
 
   return (
     <section>
@@ -40,11 +44,13 @@ export default function Stammdaten({ schule }: { schule: Schule }) {
 
       {tab === 'Lehrkräfte' && (
         <>
-          <LehrkraftFormular
-            faecher={faecher.daten}
-            schule={schule}
-            speichern={(d) => ausfuehren(() => api.post(`${basis}/lehrkraefte`, d), lehrkraefte.neuLaden)}
-          />
+          {darfLehrkraefte && (
+            <LehrkraftFormular
+              faecher={faecher.daten}
+              schule={schule}
+              speichern={(d) => ausfuehren(() => api.post(`${basis}/lehrkraefte`, d), lehrkraefte.neuLaden)}
+            />
+          )}
           <table>
             <thead>
               <tr>
@@ -67,7 +73,11 @@ export default function Stammdaten({ schule }: { schule: Schule }) {
                   <td>{l.faecher.map((f) => f.kuerzel).join(', ')}</td>
                   <td>{l.sperrzeiten.map((s) => `${TAGE[s.tag - 1]} ${s.stunde}.`).join(', ')}</td>
                   <td>
-                    <button onClick={() => loeschen(`${basis}/lehrkraefte/${l.id}`, lehrkraefte.neuLaden)}>Löschen</button>
+                    {darfLehrkraefte && (
+                      <button onClick={() => loeschen(`${basis}/lehrkraefte/${l.id}`, `Lehrkraft ${l.kuerzel}`, lehrkraefte.neuLaden)}>
+                        Löschen
+                      </button>
+                    )}
                   </td>
                 </tr>
               ))}
@@ -81,10 +91,11 @@ export default function Stammdaten({ schule }: { schule: Schule }) {
           felder={[
             ['kuerzel', 'Kürzel'],
             ['name', 'Name'],
+            ['raumart', 'Braucht Raumart', RAUMARTEN],
           ]}
-          eintraege={faecher.daten.map((f) => ({ id: f.id, werte: [f.kuerzel, f.name] }))}
-          anlegen={(d) => ausfuehren(() => api.post(`${basis}/faecher`, d), faecher.neuLaden)}
-          loeschen={(id) => loeschen(`${basis}/faecher/${id}`, faecher.neuLaden)}
+          eintraege={faecher.daten.map((f) => ({ id: f.id, werte: [f.kuerzel, f.name, RAUMARTEN[f.raumart] ?? f.raumart] }))}
+          anlegen={darfAendern ? (d) => ausfuehren(() => api.post(`${basis}/faecher`, d), faecher.neuLaden) : undefined}
+          loeschen={darfAendern ? (id) => loeschen(`${basis}/faecher/${id}`, 'Fach', faecher.neuLaden) : undefined}
         />
       )}
 
@@ -95,28 +106,33 @@ export default function Stammdaten({ schule }: { schule: Schule }) {
             ['benachrichtigung_email', 'E-Mail-Verteiler (Eltern/Betriebe)'],
           ]}
           eintraege={klassen.daten.map((k) => ({ id: k.id, werte: [k.name, k.benachrichtigung_email ?? ''] }))}
-          anlegen={(d) => ausfuehren(() => api.post(`${basis}/klassen`, d), klassen.neuLaden)}
-          loeschen={(id) => loeschen(`${basis}/klassen/${id}`, klassen.neuLaden)}
+          anlegen={darfAendern ? (d) => ausfuehren(() => api.post(`${basis}/klassen`, d), klassen.neuLaden) : undefined}
+          loeschen={darfAendern ? (id) => loeschen(`${basis}/klassen/${id}`, 'Klasse', klassen.neuLaden) : undefined}
         />
       )}
 
       {tab === 'Räume' && (
         <EinfacheListe
-          felder={[['name', 'Name']]}
-          eintraege={raeume.daten.map((r) => ({ id: r.id, werte: [r.name] }))}
-          anlegen={(d) => ausfuehren(() => api.post(`${basis}/raeume`, d), raeume.neuLaden)}
-          loeschen={(id) => loeschen(`${basis}/raeume/${id}`, raeume.neuLaden)}
+          felder={[
+            ['name', 'Name'],
+            ['raumart', 'Raumart', RAUMARTEN],
+          ]}
+          eintraege={raeume.daten.map((r) => ({ id: r.id, werte: [r.name, RAUMARTEN[r.raumart] ?? r.raumart] }))}
+          anlegen={darfAendern ? (d) => ausfuehren(() => api.post(`${basis}/raeume`, d), raeume.neuLaden) : undefined}
+          loeschen={darfAendern ? (id) => loeschen(`${basis}/raeume/${id}`, 'Raum', raeume.neuLaden) : undefined}
         />
       )}
 
       {tab === 'Stundentafel' && (
         <>
-          <UnterrichtFormular
-            klassen={klassen.daten}
-            faecher={faecher.daten}
-            lehrkraefte={lehrkraefte.daten}
-            speichern={(d) => ausfuehren(() => api.post(`${basis}/unterrichte`, d), unterrichte.neuLaden)}
-          />
+          {darfAendern && (
+            <UnterrichtFormular
+              klassen={klassen.daten}
+              faecher={faecher.daten}
+              lehrkraefte={lehrkraefte.daten}
+              speichern={(d) => ausfuehren(() => api.post(`${basis}/unterrichte`, d), unterrichte.neuLaden)}
+            />
+          )}
           <table>
             <thead>
               <tr>
@@ -137,7 +153,11 @@ export default function Stammdaten({ schule }: { schule: Schule }) {
                     <td>{u.lehrkraft.kuerzel}</td>
                     <td>{u.wochenstunden}</td>
                     <td>
-                      <button onClick={() => loeschen(`${basis}/unterrichte/${u.id}`, unterrichte.neuLaden)}>Löschen</button>
+                      {darfAendern && (
+                        <button onClick={() => loeschen(`${basis}/unterrichte/${u.id}`, `Unterricht ${u.klasse.name} ${u.fach.kuerzel}`, unterrichte.neuLaden)}>
+                          Löschen
+                        </button>
+                      )}
                     </td>
                   </tr>
                 ))}
@@ -149,27 +169,42 @@ export default function Stammdaten({ schule }: { schule: Schule }) {
   )
 }
 
+/** Ein Feld: Name, Beschriftung und optional feste Auswahlwerte. */
+type Feld = [string, string] | [string, string, Record<string, string>]
+
 function EinfacheListe(props: {
-  felder: [string, string][]
+  felder: Feld[]
   eintraege: { id: number; werte: string[] }[]
-  anlegen: (daten: Record<string, string>) => void
-  loeschen: (id: number) => void
+  anlegen?: (daten: Record<string, string>) => void
+  loeschen?: (id: number) => void
 }) {
   function absenden(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const formular = e.currentTarget
     const daten = Object.fromEntries(new FormData(formular)) as Record<string, string>
-    props.anlegen(daten)
+    props.anlegen?.(daten)
     formular.reset()
   }
   return (
     <>
-      <form className="zeile" onSubmit={absenden}>
-        {props.felder.map(([name, beschriftung], i) => (
-          <input key={name} name={name} placeholder={beschriftung} aria-label={beschriftung} required={i === 0} />
-        ))}
-        <button className="primaer">Hinzufügen</button>
-      </form>
+      {props.anlegen && (
+        <form className="zeile" onSubmit={absenden}>
+          {props.felder.map(([name, beschriftung, optionen], i) =>
+            optionen ? (
+              <select key={name} name={name} aria-label={beschriftung}>
+                {Object.entries(optionen).map(([wert, text]) => (
+                  <option key={wert} value={wert}>
+                    {text}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <input key={name} name={name} placeholder={beschriftung} aria-label={beschriftung} required={i === 0} />
+            ),
+          )}
+          <button className="primaer">Hinzufügen</button>
+        </form>
+      )}
       <table>
         <thead>
           <tr>
@@ -185,9 +220,7 @@ function EinfacheListe(props: {
               {e.werte.map((w, i) => (
                 <td key={i}>{w}</td>
               ))}
-              <td>
-                <button onClick={() => props.loeschen(e.id)}>Löschen</button>
-              </td>
+              <td>{props.loeschen && <button onClick={() => props.loeschen?.(e.id)}>Löschen</button>}</td>
             </tr>
           ))}
         </tbody>
