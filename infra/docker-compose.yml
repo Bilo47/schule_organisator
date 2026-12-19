@@ -72,6 +72,12 @@ services:
       - '1025:1025' # SMTP
       - '8025:8025' # Weboberfläche
 
+  # Stundenplan-Generator (Java mit Timefold). Wird beim ersten Start aus solver/ gebaut.
+  solver:
+    build: ../solver
+    ports:
+      - '8090:8090'
+
 volumes:
   postgres-daten:
   objektspeicher-daten:

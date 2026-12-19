@@ -14,12 +14,13 @@
 
 | Prüfung                    | Wann              | Was passiert                                        |
 |----------------------------|-------------------|-----------------------------------------------------|
-| Backend                    | jeder PR          | `./mvnw verify` mit Unit- und Integrationstests      |
+| Backend                    | jeder PR          | Code-Stil (Pint), `composer audit`, Tests gegen PostgreSQL |
+| Solver                     | jeder PR          | `./mvnw verify` mit Regel- und API-Tests             |
 | Frontend                   | jeder PR          | Lint, Tests, Build                                  |
 | Docker Compose             | jeder PR          | Compose-Datei ist gültig                            |
 | Neue Abhängigkeiten        | jeder PR          | Blockiert Pakete mit bekannten hohen Sicherheitslücken |
-| CodeQL                     | PR, main, montags | Statische Sicherheitsanalyse für Java und TypeScript |
-| Dependabot                 | wöchentlich       | Öffnet PRs für Updates von Maven, npm, Actions, Docker |
+| CodeQL                     | PR, main, montags | Statische Sicherheitsanalyse für Java und TypeScript (PHP kann CodeQL nicht) |
+| Dependabot                 | wöchentlich       | Öffnet PRs für Updates von Composer, Maven, npm, Actions, Docker |
 
 ## Datenschutz
 
@@ -28,6 +29,5 @@ Schülern, Lehrkräften oder Betrieben, auch nicht in Screenshots oder Issues.
 
 ## Datenbank
 
-Schemaänderungen nur über eine neue Flyway-Migration in
-`backend/src/main/resources/db/migration/` (`V<nächste Nummer>__beschreibung.sql`).
-Bestehende Migrationen werden nie nachträglich geändert.
+Schemaänderungen nur über eine neue Laravel-Migration (`php artisan make:migration ...` im Ordner
+`backend/`). Bestehende Migrationen werden nie nachträglich geändert, sobald sie auf `main` sind.

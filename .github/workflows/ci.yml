@@ -14,11 +14,56 @@ concurrency:
 
 jobs:
   backend:
-    name: Backend (Java 21, Maven)
+    name: Backend (PHP 8.3, Laravel)
     runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: backend
+    services:
+      # Tests laufen gegen echtes PostgreSQL, wie später im Betrieb.
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: schulorganisator_test
+          POSTGRES_USER: schulorganisator
+          POSTGRES_PASSWORD: schulorganisator
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U schulorganisator"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DB_CONNECTION: pgsql
+      DB_HOST: 127.0.0.1
+      DB_PORT: 5432
+      DB_DATABASE: schulorganisator_test
+      DB_USERNAME: schulorganisator
+      DB_PASSWORD: schulorganisator
+    steps:
+      - uses: actions/checkout@v5
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_pgsql, redis
+          coverage: none
+      - uses: actions/cache@v4
+        with:
+          path: ~/.composer/cache
+          key: composer-${{ hashFiles('backend/composer.lock') }}
+      - run: composer install --no-interaction --no-progress
+      - run: cp .env.example .env && php artisan key:generate
+      # Code-Stil (Laravel Pint) und bekannte Sicherheitslücken in Paketen
+      - run: vendor/bin/pint --test
+      - run: composer audit
+      # phpunit.xml nutzt lokal SQLite im Speicher. Die DB_-Variablen oben haben Vorrang,
+      # daher laufen die Tests hier gegen PostgreSQL.
+      - run: php artisan test
+
+  solver:
+    name: Solver (Java 21, Timefold)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: solver
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v5
@@ -26,7 +71,6 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
-      # "verify" führt Unit-Tests und Integrationstests (Testcontainers mit PostgreSQL) aus.
       - run: ./mvnw -B verify
 
   frontend:

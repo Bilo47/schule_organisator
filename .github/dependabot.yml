@@ -1,12 +1,19 @@
 version: 2
 updates:
   - package-ecosystem: maven
-    directory: /backend
+    directory: /solver
     schedule:
       interval: weekly
     groups:
       spring:
         patterns: ['org.springframework*']
+  - package-ecosystem: composer
+    directory: /backend
+    schedule:
+      interval: weekly
+    groups:
+      laravel:
+        update-types: [minor, patch]
   - package-ecosystem: npm
     directory: /frontend
     schedule:

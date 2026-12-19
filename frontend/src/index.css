@@ -2,14 +2,144 @@
   font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
   line-height: 1.5;
   color-scheme: light dark;
+  --rand: color-mix(in srgb, currentColor 20%, transparent);
+  --akzent: #2563eb;
+  --warnung: #b45309;
+  --fehler: #b91c1c;
 }
 
 body {
   margin: 0;
 }
 
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 1rem;
+  padding: 1rem 1.5rem 0;
+}
+
+header h1 {
+  margin: 0;
+  font-size: 1.4rem;
+}
+
+.status {
+  margin: 0 0 0 auto;
+  font-size: 0.85rem;
+  opacity: 0.7;
+}
+
+nav {
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.75rem 1.5rem;
+  border-bottom: 1px solid var(--rand);
+  flex-wrap: wrap;
+}
+
+nav button.aktiv {
+  background: var(--akzent);
+  color: white;
+  border-color: var(--akzent);
+}
+
 main {
-  max-width: 48rem;
+  max-width: 72rem;
   margin: 0 auto;
-  padding: 2rem 1rem;
+  padding: 1.5rem;
+}
+
+button,
+input,
+select {
+  font: inherit;
+  padding: 0.3rem 0.6rem;
+  border: 1px solid var(--rand);
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button.primaer {
+  background: var(--akzent);
+  color: white;
+  border-color: var(--akzent);
+}
+
+form.zeile,
+.werkzeuge {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin: 0.75rem 0;
+}
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 0.75rem 0;
+}
+
+th,
+td {
+  border: 1px solid var(--rand);
+  padding: 0.35rem 0.5rem;
+  text-align: left;
+  vertical-align: top;
+}
+
+table.raster td {
+  height: 3.2rem;
+  width: 18%;
+  font-size: 0.85rem;
+}
+
+table.raster td strong {
+  display: block;
+}
+
+.hinweis {
+  opacity: 0.75;
+  font-size: 0.9rem;
+}
+
+.fehler {
+  color: var(--fehler);
+}
+
+.warnung {
+  color: var(--warnung);
+}
+
+.tabs {
+  display: flex;
+  gap: 0.25rem;
+  margin-bottom: 0.5rem;
+}
+
+.tabs button.aktiv {
+  border-color: var(--akzent);
+  color: var(--akzent);
+  font-weight: 600;
+}
+
+.karte {
+  border: 1px solid var(--rand);
+  border-radius: 8px;
+  padding: 0.75rem 1rem;
+  margin: 0.5rem 0;
+}
+
+.vorschlaege {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.4rem;
 }

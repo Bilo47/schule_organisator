@@ -32,6 +32,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          # Java für den Solver. PHP unterstützt CodeQL nicht, dafür prüft die CI "composer audit".
           - language: java-kotlin
             build-mode: none
           - language: javascript-typescript

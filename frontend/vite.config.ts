@@ -7,7 +7,7 @@ export default defineConfig({
   plugins: [react()],
   server: {
     port: 5173,
-    // Im Entwicklungsmodus leitet Vite /api an das Spring-Boot-Backend weiter.
+    // Im Entwicklungsmodus leitet Vite /api an das Laravel-Backend weiter.
     proxy: {
       '/api': 'http://localhost:8080',
     },

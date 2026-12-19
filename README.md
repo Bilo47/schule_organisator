@@ -4,28 +4,37 @@ Software für Schulen: Stundenpläne automatisch erstellen, Vertretungen planen,
 Ausfall- und Zusatzstunden abrechnen, digitales Klassenbuch und automatische
 Benachrichtigungen an Eltern und Ausbildungsbetriebe.
 
-> Stand: Phase 0 (Fundament). Fachliche Funktionen folgen ab Phase 1.
+> Stand: erste komplette Version (0.1) mit Stammdaten, automatischer Planerstellung,
+> Vertretungsplan mit Benachrichtigung, Abrechnung und Klassenbuch. Anmeldung über
+> Keycloak/moin.schule folgt.
 
 ## Aufbau
 
 | Ordner      | Inhalt                                                                 |
 |-------------|------------------------------------------------------------------------|
-| `backend/`  | Java 21, Spring Boot. Modularer Monolith mit REST-API, Flyway-Migrationen |
+| `backend/`  | PHP 8.3, Laravel 13. Die eigentliche App mit REST-API unter `/api`     |
+| `solver/`   | Java 21, Timefold. Eigener Dienst, der Stundenpläne berechnet         |
 | `frontend/` | React mit TypeScript (Vite)                                            |
 | `infra/`    | Docker Compose für die lokale Entwicklung (PostgreSQL, Redis, Keycloak, Objektspeicher, Mailpit) |
 | `docs/`     | Entwickler-Dokumentation                                               |
 | `.github/`  | CI, Sicherheits-Scans, Dependabot, PR-Vorlage                          |
 
-Der Stundenplan-Solver (Timefold) kommt in Phase 2 als eigener Dienst dazu.
+So arbeiten die Teile zusammen: Das Frontend ruft nur das Laravel-Backend auf. Wenn eine Schule
+"Plan automatisch erstellen" drückt, legt Laravel einen Auftrag in die Warteschlange, schickt
+Stundentafel, Räume und Sperrzeiten als JSON an den Solver und speichert den fertigen Plan.
+Der Solver kennt keine Nutzer und keine Datenbank, er rechnet nur.
+Warum diese Aufteilung: [Vergleich PHP, Java oder Mischung](https://claude.ai/artifact/Vj9Nrm1CuQNKsvQ53uHe8e).
 
 ## Schnellstart
 
-Voraussetzungen: Java 21, Node.js 22, Docker.
+Voraussetzungen: PHP 8.3 mit Composer, Java 21, Node.js 22, Docker.
 
 ```bash
-docker compose -f infra/docker-compose.yml up -d   # Datenbank & Co. starten
-cd backend && ./mvnw spring-boot:run              # Backend auf http://localhost:8080
-cd frontend && npm install && npm run dev         # Frontend auf http://localhost:5173
+docker compose -f infra/docker-compose.yml up -d   # Datenbank, Solver & Co. starten
+cd backend && composer setup && php artisan db:seed  # einmalig: einrichten und Demo-Schule anlegen
+cd backend && composer dev                         # Backend auf http://localhost:8080
+cd backend && php artisan queue:work --timeout=180 # Warteschlange (Planberechnung, E-Mails)
+cd frontend && npm install && npm run dev          # Frontend auf http://localhost:5173
 ```
 
 Details, Testnutzer und Ports: [docs/entwicklung.md](docs/entwicklung.md).
